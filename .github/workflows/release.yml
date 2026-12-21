@@ -44,15 +44,7 @@ jobs:
 
       - name: Release notes from CHANGELOG.md
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          VERSION="${VERSION%%-*}"
-          awk -v heading="## [$VERSION]" '
-            index($0, heading) == 1 { found = 1; next }
-            found && substr($0, 1, 4) == "## [" { exit }
-            found && substr($0, 1, 1) == "[" && index($0, "]: ") > 0 { exit }
-            found { print }
-          ' CHANGELOG.md > changelog.md
-          if [ ! -s changelog.md ]; then echo "No CHANGELOG entry for $VERSION" >&2; exit 1; fi
+          python3 scripts/changelog-section.py "$GITHUB_REF_NAME" > changelog.md
           {
             if [[ "$GITHUB_REF_NAME" == *-* ]]; then
               echo "Release candidate. Please try it and report problems before the final release."
