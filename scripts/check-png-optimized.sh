@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 command -v oxipng >/dev/null || { echo "oxipng not found (brew install oxipng)" >&2; exit 2; }
 DIRS=("$@")
-[ ${#DIRS[@]} -gt 0 ] || DIRS=(Zoomies/Resources/Runners)
+[ ${#DIRS[@]} -gt 0 ] || DIRS=(Zoomies/Resources/Runners docs/images)
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

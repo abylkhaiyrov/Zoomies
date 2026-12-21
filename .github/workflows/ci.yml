@@ -50,7 +50,7 @@ jobs:
       - name: Translations complete
         run: python3 scripts/check-translations.py
 
-      - name: Runner PNGs are optimized
+      - name: PNGs are optimized
         run: scripts/check-png-optimized.sh
 
       - name: Release build (universal)
@@ -58,6 +58,14 @@ jobs:
           xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" build
+
+      - name: Demo mode is absent from Release
+        run: scripts/check-no-demo.sh build/Build/Products/Release/Zoomies.app
+
+      - name: Debug build (demo mode compiles)
+        run: |
+          xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build-debug build
 
       - name: Size budget
         run: |
