@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <g transform="translate(0.128,2.744) scale(0.8718)">
+    <polyline points="29.00,19.67 32.41,26.01 35.82,32.35" fill="none" stroke="#000" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="26.50,19.67 28.59,26.56 30.68,33.45" fill="none" stroke="#000" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="15.50,19.67 12.09,26.01 5.29,28.39" fill="none" stroke="#000" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="13.00,19.67 10.91,26.56 4.09,28.87" fill="none" stroke="#000" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="21.5" cy="16.67" rx="11.26" ry="5.4" fill="#000"/>
+    <circle cx="34.5" cy="12.39" r="4.6" fill="#000"/>
+    <polygon points="30.60,10.19 31.20,3.79 34.60,8.39" fill="#000"/>
+    <polygon points="34.20,8.19 37.60,3.49 38.60,10.39" fill="#000"/>
+    <path d="M 10.50,15.17 C 5.00,13.67 2.50,2.98 4.50,-1.02" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>
