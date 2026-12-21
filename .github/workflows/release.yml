@@ -46,10 +46,10 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           VERSION="${VERSION%%-*}"
-          awk -v v="$VERSION" '
-            $0 ~ "^## \\[" v "\\]" { found = 1; next }
-            found && /^## \[/ { exit }
-            found && /^\[[^]]+\]: / { exit }
+          awk -v heading="## [$VERSION]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && substr($0, 1, 4) == "## [" { exit }
+            found && substr($0, 1, 1) == "[" && index($0, "]: ") > 0 { exit }
             found { print }
           ' CHANGELOG.md > changelog.md
           if [ ! -s changelog.md ]; then echo "No CHANGELOG entry for $VERSION" >&2; exit 1; fi
