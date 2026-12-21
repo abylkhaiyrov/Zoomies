@@ -81,7 +81,8 @@ cd Packages/ZoomiesCore && swift test
 Useful scripts: `scripts/render-runners.sh` (SVG → PNG frames), `scripts/check-size.sh` (size budget),
 `scripts/check-translations.py` (all four languages translated), `scripts/check-coverage.py`,
 `scripts/check-png-optimized.sh`.
-Logs are in Console.app under the subsystem `com.abylkhaiyrov.zoomies`.
+Logs are in Console.app under the subsystem `com.abylkhaiyrov.zoomies`. Auto-pause shows up in the `engine`
+category as `paused: screenLocked` (or `systemSleep`, `displaySleep`) and `resumed`.
 
 ## Regenerate the Xcode project
 

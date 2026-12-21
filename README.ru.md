@@ -81,7 +81,8 @@ cd Packages/ZoomiesCore && swift test
 Полезные скрипты: `scripts/render-runners.sh` (SVG → PNG-кадры), `scripts/check-size.sh` (бюджет размера),
 `scripts/check-translations.py` (переводы на все 4 языка), `scripts/check-coverage.py`,
 `scripts/check-png-optimized.sh`.
-Логи смотрите в Console.app по subsystem `com.abylkhaiyrov.zoomies`.
+Логи смотрите в Console.app по subsystem `com.abylkhaiyrov.zoomies`. Автопауза видна в категории `engine`:
+`paused: screenLocked` (или `systemSleep`, `displaySleep`) и `resumed`.
 
 ## Пересоздание Xcode-проекта
 
