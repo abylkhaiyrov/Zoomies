@@ -4,8 +4,8 @@ import ZoomiesCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let paths: AppPaths
-    private let settingsStore = SettingsStore()
-    private let metricsService: any MetricsProviding = MetricsService()
+    private let settingsStore: SettingsStore
+    private let metricsService: any MetricsProviding
     private let customStore: any CustomMetricsProviding
     private let runnerStore: any RunnerProviding
     private let stateObserver = SystemStateObserver()
@@ -26,15 +26,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var samplingCPU = false
 
     override init() {
-        let paths = AppPaths()
-        self.paths = paths
-        customStore = CustomMetricsStore(paths: paths)
-        runnerStore = RunnerStore(paths: paths)
+        let environment = AppEnvironment.make()
+        paths = environment.paths
+        settingsStore = environment.settingsStore
+        metricsService = environment.metricsService
+        customStore = environment.customStore
+        runnerStore = environment.runnerStore
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         paths.createUserDirectories()
+        #if DEBUG
+        DemoMode.prepare()
+        #endif
 
         let controller = StatusItemController(actions: self, data: self)
         statusItemController = controller
@@ -63,6 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         customStore.start()
         updateSourceName()
         updatePolling()
+        #if DEBUG
+        DemoCapture.run(controller)
+        #endif
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -192,9 +200,17 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     var settings: AppSettings { settingsStore.settings }
     var runnerCatalog: RunnerCatalog { catalog }
     var customMetrics: MetricsSnapshot { custom }
-    var launchAtLoginEnabled: Bool { loginItem.isEnabled }
+    var launchAtLoginEnabled: Bool {
+        #if DEBUG
+        if DemoMode.isEnabled { return false }
+        #endif
+        return loginItem.isEnabled
+    }
 
     func panelSnapshot() -> PanelSnapshot {
+        #if DEBUG
+        if DemoMode.isEnabled { return DemoMode.panelSnapshot() }
+        #endif
         if networkProbe == nil { networkProbe = NetworkProbe() }
         return PanelSnapshot(
             cpu: metricsService.cpuBreakdown,

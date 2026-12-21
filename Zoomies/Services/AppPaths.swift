@@ -12,7 +12,11 @@ struct AppPaths: Sendable {
             fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.homeDirectoryForCurrentUser.appending(
                 path: "Library/Application Support", directoryHint: .isDirectory)
-        root = support.appending(path: "Zoomies", directoryHint: .isDirectory)
+        self.init(root: support.appending(path: "Zoomies", directoryHint: .isDirectory), bundle: bundle)
+    }
+
+    init(root: URL, bundle: Bundle = .main) {
+        self.root = root
         userRunners = root.appending(path: "Runners", directoryHint: .isDirectory)
         metrics = root.appending(path: "Metrics", directoryHint: .isDirectory)
         bundledRunners = bundle.resourceURL?.appending(path: "Runners", directoryHint: .isDirectory)

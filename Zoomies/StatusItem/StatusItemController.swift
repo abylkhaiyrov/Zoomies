@@ -95,4 +95,9 @@ final class StatusItemController: FrameSink {
     func refreshMenuMetrics() {
         menuController.refreshMetrics()
     }
+
+    #if DEBUG
+    var demoButton: NSStatusBarButton? { statusItem.button }
+    var demoMenu: NSMenu { menuController.menu }
+    #endif
 }

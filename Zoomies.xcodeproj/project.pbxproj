@@ -16,6 +16,7 @@
 		1C0480440001921F8E745A5E /* SystemStateObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C6A20DA4A6D8152CE88570 /* SystemStateObserver.swift */; };
 		35D3E5BBC30D8A8A9AA75B9B /* SystemProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C8E27E5115A608310389AC /* SystemProbe.swift */; };
 		42C409452C88C9D24776E8FB /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA103F393E08D5FDDF6D29A /* SettingsStore.swift */; };
+		601BC4777F9E5CFA48A82FCE /* DemoCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 055B12AADA9FBC438E6113E7 /* DemoCapture.swift */; };
 		61F1F71D40F60ACFDABB659D /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4455B12CEAD99A326F3BBDE /* SystemConfiguration.framework */; };
 		6340A2051331C342E77AFBC4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC07712FB779917F05D5A370 /* AppDelegate.swift */; };
 		63EE23E4CE9EA73643DBA56C /* AnimationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A504C04C78D5664BDA1C7E25 /* AnimationEngine.swift */; };
@@ -26,21 +27,25 @@
 		96F5BC59647764B784639047 /* PanelModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D24DF304DF47D274DDE610F0 /* PanelModels.swift */; };
 		A3127988E354969612D48B1F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9950BBCF9E9026109BDF4080 /* Localizable.xcstrings */; };
 		A90418E0EE10F0EF8580FF30 /* StatusContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88D141BE899F7AF68CA46240 /* StatusContentView.swift */; };
+		B1B926DCCAB2EFD311E98CED /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23E1683C12D133EC59A7044 /* AppEnvironment.swift */; };
 		B35CC5E8D7C87C1AD54F600E /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84AFB306F0599060749F6496 /* StatusItemController.swift */; };
 		B7DEFD6BC033C4083E24ADAC /* ZoomiesCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6B68102BDD0A238548486050 /* ZoomiesCore */; };
 		BA26D4AF845538D84D0D00E5 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8A644091DB37220B4A9476C /* Log.swift */; };
 		BE4FA1FC8D698E093FAF02A0 /* PanelContentBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AB4206804574011831FA0B /* PanelContentBuilder.swift */; };
 		C34E11387F432066C98146F9 /* AppPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD606B7B6DD59216503A5BC /* AppPaths.swift */; };
 		C4104A7F73DB282D36070C82 /* RunnerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6378E192556E2C8D6446D6F8 /* RunnerStore.swift */; };
+		D5D2C4732C17FE05176340AF /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3202720DB07998224CA46EB1 /* DemoMode.swift */; };
 		E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FFA6ECBCEB7A16294E8F83 /* FileWatcher.swift */; };
 		F77C44F82C9141AD05E66094 /* MenuController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C4D5A193185F53DF045BA7 /* MenuController.swift */; };
 		F916FF4DEE52D48A5A3AC3B1 /* MetricsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DA86898F41B1F8C0002ECC /* MetricsService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		055B12AADA9FBC438E6113E7 /* DemoCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoCapture.swift; sourceTree = "<group>"; };
 		0A37CB940F0DB3E5A29AE28C /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 		0DA103F393E08D5FDDF6D29A /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		1B9AADE36EF39E436FF4AA6C /* Localized.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localized.swift; sourceTree = "<group>"; };
+		3202720DB07998224CA46EB1 /* DemoMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoMode.swift; sourceTree = "<group>"; };
 		4DD017D314F5B93752A4D4A6 /* Zoomies.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zoomies.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5702F4C9108677F8FA71FB14 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		5924F162B3EBD21166A621FC /* PeriodicTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodicTimer.swift; sourceTree = "<group>"; };
@@ -64,6 +69,7 @@
 		DED1F00E34962C8293A0FB8B /* Runners */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Runners; path = Zoomies/Resources/Runners; sourceTree = SOURCE_ROOT; };
 		E7571B0A1EC47184DBAE985F /* ZoomiesCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ZoomiesCore; path = Packages/ZoomiesCore; sourceTree = SOURCE_ROOT; };
 		EC07712FB779917F05D5A370 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		F23E1683C12D133EC59A7044 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
 		F3DA86898F41B1F8C0002ECC /* MetricsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricsService.swift; sourceTree = "<group>"; };
 		F9C6A20DA4A6D8152CE88570 /* SystemStateObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemStateObserver.swift; sourceTree = "<group>"; };
 		FB245F3C4161DCB056A1F6FC /* CustomMetricsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomMetricsStore.swift; sourceTree = "<group>"; };
@@ -180,6 +186,7 @@
 			isa = PBXGroup;
 			children = (
 				F0F572DCC1F8F028151E1BDA /* App */,
+				BC614783D206113562315942 /* Demo */,
 				9724830346C0751CD880CEC1 /* Resources */,
 				269FFE2CC901C2B2AB6787FF /* Services */,
 				8D0C1E830D1F3548E51481FB /* Settings */,
@@ -188,10 +195,20 @@
 			path = Zoomies;
 			sourceTree = "<group>";
 		};
+		BC614783D206113562315942 /* Demo */ = {
+			isa = PBXGroup;
+			children = (
+				055B12AADA9FBC438E6113E7 /* DemoCapture.swift */,
+				3202720DB07998224CA46EB1 /* DemoMode.swift */,
+			);
+			path = Demo;
+			sourceTree = "<group>";
+		};
 		F0F572DCC1F8F028151E1BDA /* App */ = {
 			isa = PBXGroup;
 			children = (
 				EC07712FB779917F05D5A370 /* AppDelegate.swift */,
+				F23E1683C12D133EC59A7044 /* AppEnvironment.swift */,
 				5702F4C9108677F8FA71FB14 /* main.swift */,
 			);
 			path = App;
@@ -279,9 +296,12 @@
 			files = (
 				63EE23E4CE9EA73643DBA56C /* AnimationEngine.swift in Sources */,
 				6340A2051331C342E77AFBC4 /* AppDelegate.swift in Sources */,
+				B1B926DCCAB2EFD311E98CED /* AppEnvironment.swift in Sources */,
 				C34E11387F432066C98146F9 /* AppPaths.swift in Sources */,
 				8F9841006E04B4BF7F3FC229 /* BatteryMonitor.swift in Sources */,
 				6A7F64CA123E7D5A4511A47D /* CustomMetricsStore.swift in Sources */,
+				601BC4777F9E5CFA48A82FCE /* DemoCapture.swift in Sources */,
+				D5D2C4732C17FE05176340AF /* DemoMode.swift in Sources */,
 				E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */,
 				0F0B2F76EA56B0294DF6C646 /* Localized.swift in Sources */,
 				BA26D4AF845538D84D0D00E5 /* Log.swift in Sources */,
