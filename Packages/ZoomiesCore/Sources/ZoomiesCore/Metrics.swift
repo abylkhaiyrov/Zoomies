@@ -225,6 +225,11 @@ public struct MetricsSnapshot: Sendable, Equatable {
     public var metrics: [CustomMetric]
     public var issues: [MetricsIssue]
 
+    public init(metrics: [CustomMetric], issues: [MetricsIssue]) {
+        self.metrics = metrics
+        self.issues = issues
+    }
+
     public static let empty = MetricsSnapshot(metrics: [], issues: [])
 }
 

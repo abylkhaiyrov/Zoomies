@@ -60,6 +60,11 @@ public struct NetworkRate: Sendable, Equatable {
     public var download: Double
     public var upload: Double
 
+    public init(download: Double, upload: Double) {
+        self.download = download
+        self.upload = upload
+    }
+
     public static func between(_ previous: NetworkCounters, _ current: NetworkCounters, elapsed: Double) -> NetworkRate?
     {
         guard elapsed > 0 else { return nil }
