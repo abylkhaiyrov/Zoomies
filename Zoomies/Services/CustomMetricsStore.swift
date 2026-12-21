@@ -7,10 +7,6 @@ protocol CustomMetricsProviding: AnyObject, Sendable {
     func start()
 }
 
-/// Reads `~/Library/Application Support/Zoomies/Metrics/*.json` and re-reads only changed files.
-///
-/// File system events (no timer) trigger a rescan after a 250 ms debounce. A file that fails to parse
-/// keeps its previous values and reports an error. All state is confined to `queue`.
 final class CustomMetricsStore: CustomMetricsProviding, @unchecked Sendable {
     let snapshots: AsyncStream<MetricsSnapshot>
     private let continuation: AsyncStream<MetricsSnapshot>.Continuation

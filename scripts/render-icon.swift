@@ -1,4 +1,3 @@
-// Renders art/icon/icon.svg to a 1024x1024 PNG. Usage: swift scripts/render-icon.swift <svg> <png>
 import AppKit
 
 let arguments = CommandLine.arguments

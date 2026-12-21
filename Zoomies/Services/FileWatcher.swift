@@ -1,10 +1,6 @@
 import Dispatch
 import Foundation
 
-/// Watches files and directories with `DispatchSource` (no polling) and reports a debounced change.
-///
-/// All methods and the callback run on `queue`. Replacing a file with `mv` swaps its inode, so a
-/// watcher on a file that was deleted or renamed is dropped and re-created by the next `setPaths`.
 final class FileWatcher: @unchecked Sendable {
     private let queue: DispatchQueue
     private let debounce: DispatchTimeInterval
@@ -21,7 +17,6 @@ final class FileWatcher: @unchecked Sendable {
         self.onChange = onChange
     }
 
-    /// Makes the watched set equal to `paths`. Missing paths are skipped.
     func setPaths(_ paths: Set<String>) {
         for (path, source) in sources where !paths.contains(path) {
             source.cancel()

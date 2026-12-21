@@ -1,6 +1,4 @@
 #!/bin/bash
-# SVG sources (art/runners/<id>/frame_N.svg) -> PNG frames (Zoomies/Resources/Runners/<id>/), 36 px tall,
-# losslessly recompressed with oxipng when it is installed (brew install oxipng).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

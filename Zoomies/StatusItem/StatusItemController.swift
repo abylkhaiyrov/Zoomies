@@ -25,7 +25,6 @@ protocol StatusItemDataSource: AnyObject {
     func systemSnapshot() -> SystemMetricsSnapshot
 }
 
-/// Owns the `NSStatusItem`: shows frames, the percent text, and builds the menu on demand.
 @MainActor
 final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
     private let statusItem: NSStatusItem
@@ -54,17 +53,13 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
             content.autoresizingMask = [.width, .height]
             button.addSubview(content)
             button.setAccessibilityLabel("Zoomies")
-            // The icon colour follows the menu bar's appearance, which belongs to the button's window and
-            // can differ from the system theme (for example a dark menu bar over a dark wallpaper in
-            // light mode). KVO delivers every change, including when the menu is opened.
+
             appearanceObservation = button.observe(\.effectiveAppearance, options: [.initial, .new]) {
                 [weak self] button, _ in
                 MainActor.assumeIsolated { self?.content.applyAppearance(button.effectiveAppearance) }
             }
         }
     }
-
-    // MARK: Display
 
     func setRunner(_ runner: LoadedRunner) {
         content.setRunner(frames: runner.frames, width: runner.width, isTemplate: runner.isTemplate)
@@ -79,17 +74,14 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
         applyLength()
     }
 
-    /// Fixed width: icon plus the widest text, so neighbouring items never shift.
     private func applyLength() {
         statusItem.length = content.contentWidth
     }
 
-    /// Per-frame update: swap the pre-decoded image, nothing else.
     func showFrame(_ index: Int) {
         content.showFrame(index)
     }
 
-    /// Updates the text and the VoiceOver label. Only touches the button when the shown value changes.
     func setLoad(_ load: Double?, sourceName: String) {
         let percent = load.map { Int((FrameTiming.clampUnit($0) * 100).rounded()) }
         guard percent != lastPercent || sourceName != lastSourceName else { return }
@@ -104,13 +96,10 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
         }
     }
 
-    /// Live CPU value while the menu is open.
     func updateMenuCPU(_ load: Double) {
         guard menuIsOpen, let cpuItem else { return }
         cpuItem.title = Self.cpuTitle(load)
     }
-
-    // MARK: Menu
 
     func menuWillOpen(_ menu: NSMenu) {
         menuIsOpen = true
@@ -166,7 +155,7 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
             let text = free.formatted(.byteCount(style: .file))
             menu.addItem(disabled(String(localized: "Disk \(text) free")))
         }
-        // Hidden entirely on Macs without a battery.
+
         if let battery = data.battery {
             let text = (Double(battery.percent) / 100).formatted(.percent.precision(.fractionLength(0)))
             let title: String
@@ -287,8 +276,6 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
         menuItem.isEnabled = false
         return menuItem
     }
-
-    // MARK: Actions
 
     @objc private func selectRunner(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? String { actions.selectRunner(id: id) }

@@ -1,6 +1,3 @@
-/// Cumulative CPU tick counters as reported by `host_statistics(HOST_CPU_LOAD_INFO)`.
-///
-/// The kernel counters are 32-bit and wrap around, so all differences are taken with `&-`.
 public struct CPUTicks: Sendable, Equatable {
     public var user: UInt32
     public var system: UInt32
@@ -16,8 +13,7 @@ public struct CPUTicks: Sendable, Equatable {
 }
 
 public enum CPUMath {
-    /// Fraction (0…1) of non-idle ticks between two samples.
-    /// Returns `nil` when no ticks elapsed between the samples.
+
     public static func load(from previous: CPUTicks, to current: CPUTicks) -> Double? {
         let user = UInt64(current.user &- previous.user)
         let system = UInt64(current.system &- previous.system)
@@ -30,13 +26,10 @@ public enum CPUMath {
     }
 }
 
-/// Source of raw CPU ticks. Abstracted so tests can substitute it.
 public protocol CPUSampling: Sendable {
     func readTicks() -> CPUTicks?
 }
 
-/// Turns a stream of tick samples into load values.
-/// The first sample after creation or `reset()` only records the baseline.
 public struct CPULoadTracker: Sendable {
     private var baseline: CPUTicks?
 

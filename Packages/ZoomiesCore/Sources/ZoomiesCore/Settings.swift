@@ -1,4 +1,3 @@
-/// Persisted user settings, independent of where they are stored.
 public struct AppSettings: Sendable, Equatable {
     public static let currentVersion = 1
     public static let defaultRunnerID = "cat"
@@ -18,7 +17,6 @@ public struct AppSettings: Sendable, Equatable {
         self.speedRange = speedRange
     }
 
-    /// Builds settings from raw stored values; anything missing or unknown becomes the default.
     public init(
         runnerID: String?, speedSource: String?, showPercent: Bool?, slowInterval: Double?,
         fastInterval: Double?
@@ -35,16 +33,14 @@ public struct AppSettings: Sendable, Equatable {
 }
 
 public enum SettingsMigration {
-    /// Version to write after migrating. Version 0 (no key) is the pre-release layout, which is
-    /// compatible with version 1, so only the version key needs to be set.
+
     public static func needsMigration(storedVersion: Int) -> Bool {
         storedVersion != AppSettings.currentVersion
     }
 }
 
 public enum PathContainment {
-    /// `true` when `path` is `root` itself or lies inside it. Both paths must already be
-    /// standardized with symlinks resolved.
+
     public static func isContained(path: String, in root: String) -> Bool {
         let base = root.hasSuffix("/") ? root : root + "/"
         return path == root || path.hasPrefix(base)

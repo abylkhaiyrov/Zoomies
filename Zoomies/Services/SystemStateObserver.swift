@@ -2,13 +2,11 @@ import AppKit
 import Foundation
 import ZoomiesCore
 
-/// Tracks sleep, display sleep, screen lock and Low Power Mode, all via system notifications.
 @MainActor
 final class SystemStateObserver {
     private(set) var reasons = PauseReasons()
     private(set) var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
-    /// Called whenever the set of pause reasons changes, including when it becomes empty (resume).
     var onPauseReasonsChange: (@MainActor (PauseReasons) -> Void)?
     var onLowPowerChange: (@MainActor (Bool) -> Void)?
 

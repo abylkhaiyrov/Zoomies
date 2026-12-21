@@ -7,8 +7,6 @@ struct BatteryInfo: Equatable {
     var state: State
 }
 
-/// Keeps the latest battery state, refreshed by the system's power-source notification (no polling).
-/// `info` is `nil` on Macs without a battery.
 @MainActor
 final class BatteryMonitor {
     private(set) var info: BatteryInfo?

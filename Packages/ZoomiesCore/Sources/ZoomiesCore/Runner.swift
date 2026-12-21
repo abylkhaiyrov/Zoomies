@@ -1,6 +1,5 @@
 import Foundation
 
-/// Limits for runner folders. See `docs/runner-format.md`.
 public enum RunnerLimits {
     public static let frameHeight = 36
     public static let widthRange = 10...100
@@ -10,7 +9,6 @@ public enum RunnerLimits {
     public static let maxIDLength = 64
 }
 
-/// Parsed `manifest.json`. Every field is optional on disk.
 public struct RunnerManifest: Sendable, Equatable, Decodable {
     public var id: String?
     public var name: LocalizedName?
@@ -50,11 +48,10 @@ public struct RunnerManifest: Sendable, Equatable, Decodable {
     }
 }
 
-/// A PNG file as seen by the validator: its name, size and first bytes.
 public struct RunnerFrameInput: Sendable, Equatable {
     public var name: String
     public var byteSize: Int
-    /// At least the first 24 bytes of the file (signature + IHDR width/height).
+
     public var header: [UInt8]
 
     public init(name: String, byteSize: Int, header: [UInt8]) {
@@ -64,10 +61,9 @@ public struct RunnerFrameInput: Sendable, Equatable {
     }
 }
 
-/// Everything the validator needs to know about a runner folder.
 public struct RunnerFolderInput: Sendable, Equatable {
     public var folderName: String
-    /// `nil` when there is no manifest file.
+
     public var manifestData: Data?
     public var frames: [RunnerFrameInput]
 
@@ -94,14 +90,13 @@ public enum RunnerIssue: Sendable, Equatable, Hashable {
     case sizeMismatch(String)
 }
 
-/// A validated runner, ready to be decoded by the app layer.
 public struct RunnerDescriptor: Sendable, Equatable {
     public var id: String
     public var name: LocalizedName
     public var template: Bool
     public var speedFactor: Double
     public var author: String?
-    /// Frame file names in playback order.
+
     public var frameFiles: [String]
     public var frameWidth: Int
     public var frameHeight: Int
@@ -118,7 +113,6 @@ public enum RunnerValidator {
         }
     }
 
-    /// Trailing number in a file stem: `frame_12.png` → 12.
     public static func frameNumber(of fileName: String) -> Int? {
         let stem = fileName.dropLast(4)
         let digits = stem.reversed().prefix { $0.isASCII && $0.isNumber }
@@ -218,7 +212,6 @@ public struct RunnerValidationFailure: Error, Sendable, Equatable {
 public enum PNGHeader {
     private static let signature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
-    /// Pixel dimensions from the IHDR chunk, or `nil` if the bytes are not a PNG.
     public static func dimensions(of header: [UInt8]) -> (width: Int, height: Int)? {
         guard header.count >= 24, Array(header[0..<8]) == signature,
             Array(header[12..<16]) == [0x49, 0x48, 0x44, 0x52]

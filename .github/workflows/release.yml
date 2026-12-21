@@ -8,7 +8,6 @@ permissions:
   contents: write
 
 env:
-  # Same pinned toolchain as ci.yml (macos-latest = macos-26 arm64, Xcode 26.6).
   XCODE_VERSION: "26.6"
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 

@@ -7,13 +7,11 @@ enum SystemMetricKind: Sendable, Hashable {
     case cpu, memory
 }
 
-/// A load value (0…1) produced by polling.
 struct SpeedReading: Sendable, Equatable {
     var kind: SystemMetricKind
     var value: Double
 }
 
-/// Memory and disk numbers, read only when the menu opens.
 struct SystemMetricsSnapshot: Sendable, Equatable {
     var memoryUsed: UInt64
     var memoryTotal: UInt64
@@ -22,7 +20,7 @@ struct SystemMetricsSnapshot: Sendable, Equatable {
 
 protocol MetricsProviding: AnyObject, Sendable {
     var readings: AsyncStream<SpeedReading> { get }
-    /// Which metrics to poll. An empty set stops the timer.
+
     func setPolling(_ kinds: Set<SystemMetricKind>)
     func setSuspended(_ suspended: Bool)
     func snapshot() -> SystemMetricsSnapshot
@@ -47,7 +45,7 @@ struct HostCPUSampler: CPUSampling {
 }
 
 enum HostMemory {
-    /// "Memory Used" as Activity Monitor shows it: app + wired + compressed.
+
     static func usedBytes() -> UInt64? {
         let host = mach_host_self()
         var info = vm_statistics64()
@@ -68,10 +66,6 @@ enum HostMemory {
     static var totalBytes: UInt64 { ProcessInfo.processInfo.physicalMemory }
 }
 
-/// Polls CPU and/or memory on a utility queue and publishes results as an `AsyncStream`.
-///
-/// The only periodic work in the app besides frame animation: one timer, 1 s for CPU, 2 s when only
-/// memory is polled. All mutable state is confined to `queue`.
 final class MetricsService: MetricsProviding, @unchecked Sendable {
     let readings: AsyncStream<SpeedReading>
     private let continuation: AsyncStream<SpeedReading>.Continuation
@@ -113,14 +107,12 @@ final class MetricsService: MetricsProviding, @unchecked Sendable {
             diskFree: free)
     }
 
-    // MARK: Queue-confined
-
     private func apply() {
         guard !suspended, !kinds.isEmpty else {
             timer.stop()
             return
         }
-        // After a pause, or when CPU polling starts, the first CPU sample is only a baseline.
+
         tracker.reset()
         if kinds.contains(.cpu), let ticks = sampler.readTicks() { _ = tracker.update(ticks) }
         timer.start(interval: kinds.contains(.cpu) ? 1 : 2)

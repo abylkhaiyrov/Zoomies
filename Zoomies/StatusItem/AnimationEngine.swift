@@ -6,8 +6,6 @@ protocol FrameSink: AnyObject {
     func showFrame(_ index: Int)
 }
 
-/// Drives the frame timer. A tick only advances an index and calls the sink; the interval is
-/// recomputed from the smoothed target and the timer is re-scheduled only when it changed noticeably.
 @MainActor
 final class AnimationEngine {
     weak var sink: (any FrameSink)?
@@ -32,7 +30,6 @@ final class AnimationEngine {
         }
     }
 
-    /// Switches to a new runner. The first frame is shown immediately.
     func setRunner(frameCount: Int, speedFactor: Double) {
         self.frameCount = frameCount
         self.speedFactor = speedFactor

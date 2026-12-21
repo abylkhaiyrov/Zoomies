@@ -17,7 +17,6 @@ protocol SettingsHost: AnyObject {
     func setLanguage(_ language: AppLanguage)
 }
 
-/// Creates the settings window on demand and releases the window and its SwiftUI content on close.
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private unowned let host: any SettingsHost
@@ -48,7 +47,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Called when runners, metrics or settings change behind the window's back.
     func refresh() {
         model?.refresh()
     }
@@ -99,8 +97,6 @@ final class SettingsModel {
         }
         sources = options
     }
-
-    // Two-way properties, used through `$model.name` so SwiftUI bindings are plain key paths.
 
     var runnerID: String {
         get { settings.runnerID }

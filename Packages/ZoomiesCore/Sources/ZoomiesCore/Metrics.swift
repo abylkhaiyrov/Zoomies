@@ -59,19 +59,16 @@ public struct CustomMetric: Sendable, Equatable {
         self.ttl = ttl
     }
 
-    /// Expired when both `updatedAt` and `ttl` are set and `updatedAt + ttl` is in the past.
     public func isStale(at now: Date) -> Bool {
         guard let updatedAt, let ttl else { return false }
         return now > updatedAt.addingTimeInterval(TimeInterval(ttl))
     }
 
-    /// `value / max` clamped to 0…1. `nil` unless the value is a number and `max` is set.
     public var loadFraction: Double? {
         guard case .number(let number) = value, let max, max > 0 else { return nil }
         return FrameTiming.clampUnit(number / max)
     }
 
-    /// Value and unit as shown in the menu, formatted with the given locale.
     public func displayValue(locale: Locale = .current) -> String {
         let text: String
         switch value {
@@ -103,7 +100,6 @@ public enum MetricValidation {
     }
 }
 
-/// Parser for one metrics JSON file (schema version 1).
 public enum MetricsFileParser {
     private struct Header: Decodable {
         var schemaVersion: Int
@@ -207,10 +203,9 @@ public enum MetricsFileParser {
     }
 }
 
-/// One file's contribution to the merged metric list.
 public struct MetricsFileEntry: Sendable, Equatable {
     public var name: String
-    /// Metrics to show: freshly parsed, or the previous values if the file is currently broken.
+
     public var metrics: [CustomMetric]
     public var error: MetricsFileError?
 
@@ -234,8 +229,7 @@ public struct MetricsSnapshot: Sendable, Equatable {
 }
 
 public enum MetricsAggregator {
-    /// Merges metrics from all files. Files are processed in name order; the first definition of an id
-    /// wins, and metrics beyond the global limit are dropped with an issue.
+
     public static func merge(_ entries: [MetricsFileEntry]) -> MetricsSnapshot {
         var metrics: [CustomMetric] = []
         var issues: [MetricsIssue] = []

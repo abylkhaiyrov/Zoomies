@@ -1,8 +1,6 @@
 import AppKit
 import ZoomiesCore
 
-/// The single place where modules are created and connected. Data flows one way:
-/// sources → services → animation engine → status item.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let paths: AppPaths
@@ -70,8 +68,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         batteryMonitor.stop()
     }
 
-    // MARK: Data flow
-
     private func handle(_ reading: SpeedReading) {
         switch reading.kind {
         case .cpu:
@@ -120,7 +116,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sourceName = Localized.sourceName(settingsStore.settings.speedSource, metrics: custom.metrics)
     }
 
-    /// CPU and memory are polled only when something needs them: the speed source, or the open menu.
     private func updatePolling() {
         var kinds: Set<SystemMetricKind> = []
         switch settingsStore.settings.speedSource {
@@ -132,8 +127,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         metricsService.setPolling(kinds)
     }
 
-    /// Pauses or resumes the frame timer and the poll timer, and logs why (visible in Console.app,
-    /// subsystem `com.abylkhaiyrov.zoomies`, category `engine`).
     private func setPauseReasons(_ reasons: PauseReasons) {
         if reasons.isPaused {
             Log.engine.notice("paused: \(reasons.description, privacy: .public)")
@@ -150,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fallback = AppSettings.defaultRunnerID
         let exists = catalog.entries.contains { $0.id == wanted }
         if !exists && wanted != fallback {
-            // The chosen runner is gone: go back to the default one.
+
             Log.runners.notice("runner \(wanted, privacy: .public) is missing, using \(fallback, privacy: .public)")
             settingsStore.update { $0.runnerID = fallback }
             return
@@ -164,8 +157,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItemController?.setRunner(runner)
         engine.setRunner(frameCount: runner.frames.count, speedFactor: runner.speedFactor)
     }
-
-    // MARK: Alerts
 
     private func showError(_ message: String, detail: String) {
         NSApp.activate()
@@ -184,8 +175,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 }
-
-// MARK: - Menu
 
 extension AppDelegate: StatusItemActions, StatusItemDataSource {
     var settings: AppSettings { settingsStore.settings }
@@ -218,8 +207,6 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
         updatePolling()
     }
 }
-
-// MARK: - Settings window
 
 extension AppDelegate: SettingsHost {
     var language: AppLanguage { settingsStore.language }

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Fails unless every key in Localizable.xcstrings is translated into en, ru, es and zh-Hans."""
 import json
 import sys
 

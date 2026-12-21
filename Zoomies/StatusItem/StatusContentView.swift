@@ -1,12 +1,5 @@
 import AppKit
 
-/// Content of the status item button: the runner icon and the percent text.
-///
-/// `NSStatusBarButton` redraws its whole cell (image, title, tinting) on every change, and an
-/// `NSTextField` re-lays out text, each costing milliseconds per update. Here everything is a bare
-/// `CALayer` whose `contents` is a pre-rendered, pre-tinted `CGImage`: a frame or digit change is a
-/// property assignment with no drawing code. Images are re-tinted only when the menu bar appearance
-/// changes.
 @MainActor
 final class StatusContentView: NSView {
     static let padding: CGFloat = 6
@@ -30,7 +23,7 @@ final class StatusContentView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        // Contents swaps must never animate.
+
         let noActions: [String: any CAAction] = [
             "contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "hidden": NSNull(),
         ]
@@ -45,13 +38,10 @@ final class StatusContentView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Clicks must reach the status bar button underneath.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// Width of the widest text, "100%".
     static var textWidth: CGFloat { atlas.digitWidth * CGFloat(digitSlots) + atlas.percentWidth }
 
-    /// Total width of the status item for the current runner and text setting.
     var contentWidth: CGFloat {
         Self.padding * 2 + iconWidth + (showsText ? Self.gap + Self.textWidth : 0)
     }
@@ -71,7 +61,6 @@ final class StatusContentView: NSView {
         needsLayout = true
     }
 
-    /// Shows `value` as up to three digits and a percent sign; `nil` shows a dash.
     func setPercent(_ value: Int?) {
         let characters: [Character?]
         if let value {
@@ -87,21 +76,12 @@ final class StatusContentView: NSView {
         }
     }
 
-    /// Per-frame update: one property assignment.
     func showFrame(_ index: Int) {
         guard index < tintedFrames.count else { return }
         frameIndex = index
         iconLayer.contents = tintedFrames[index]
     }
 
-    /// Re-tints everything for the given menu bar appearance. Called when `effectiveAppearance`
-    /// of the status bar button changes.
-    ///
-    /// The colour is what AppKit itself uses for template images in a status item (measured on
-    /// macOS 26): white at 90 % on a dark menu bar, black at 85 % on a light one. Whether the bar is
-    /// dark is read from the button's own appearance, not from the system theme, because the menu bar
-    /// can be dark in light mode (and the other way round) depending on the wallpaper. The colour does
-    /// not change while the menu is open, matching the system's rendering of `button.image`.
     func applyAppearance(_ appearance: NSAppearance) {
         var isDark = true
         appearance.performAsCurrentDrawingAppearance {
@@ -119,9 +99,9 @@ final class StatusContentView: NSView {
     }
 
     private func retintFrames() {
-        // Template frames are black-on-transparent masks, filled with the menu bar's text colour.
+
         tintedFrames = isTemplate ? sourceFrames.map { Self.tinted($0, with: tint) } : sourceFrames
-        // Keep the visible frame in sync (the animation may be paused).
+
         if frameIndex < tintedFrames.count { iconLayer.contents = tintedFrames[frameIndex] }
     }
 
@@ -157,10 +137,9 @@ final class StatusContentView: NSView {
     }
 }
 
-/// Pre-rendered glyphs for "0"–"9", "%" and "–" in the status item font.
 @MainActor
 final class GlyphAtlas {
-    /// Scale of the rendered images: status items are drawn @2x.
+
     private static let scale: CGFloat = 2
 
     let digitWidth: CGFloat
@@ -200,7 +179,7 @@ final class GlyphAtlas {
         NSGraphicsContext.current = graphics
         let attributed = NSAttributedString(
             string: text, attributes: [.font: font, .foregroundColor: NSColor.black])
-        // Centre the glyph in its cell (monospaced digits are already the cell width).
+
         let size = attributed.size()
         attributed.draw(at: NSPoint(x: (width - size.width) / 2, y: -font.descender))
         NSGraphicsContext.restoreGraphicsState()

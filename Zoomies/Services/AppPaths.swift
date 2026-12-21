@@ -1,7 +1,6 @@
 import Foundation
 import ZoomiesCore
 
-/// Locations the app reads from. Everything user-provided lives under `root`.
 struct AppPaths: Sendable {
     let root: URL
     let userRunners: URL
@@ -32,13 +31,11 @@ struct AppPaths: Sendable {
     }
 }
 
-/// Reads files only if they resolve (after following symlinks) to a path inside `root`.
 struct ContainedFileReader: Sendable {
     let root: URL
 
     private var resolvedRoot: String { root.resolvingSymlinksInPath().standardizedFileURL.path }
 
-    /// Size of a regular file inside the root, else `nil`.
     func regularFileSize(at url: URL) -> Int? {
         let resolved = url.resolvingSymlinksInPath().standardizedFileURL
         guard PathContainment.isContained(path: resolved.path, in: resolvedRoot) else { return nil }
@@ -54,7 +51,6 @@ struct ContainedFileReader: Sendable {
         return (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
     }
 
-    /// At most `limit` bytes from the start of the file.
     func readPrefix(at url: URL, limit: Int) -> Data? {
         guard regularFileSize(at: url) != nil else { return nil }
         guard let handle = try? FileHandle(forReadingFrom: url.resolvingSymlinksInPath()) else { return nil }

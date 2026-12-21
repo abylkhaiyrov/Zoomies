@@ -1,4 +1,3 @@
-/// What drives the runner's speed.
 public enum SpeedSourceKind: Sendable, Equatable, Hashable {
     case cpu
     case memory
@@ -27,7 +26,6 @@ public enum SpeedSourceKind: Sendable, Equatable, Hashable {
     }
 }
 
-/// Latest known readings for every possible speed source.
 public struct SpeedInputs: Sendable, Equatable {
     public var cpu: Double?
     public var memory: Double?
@@ -41,7 +39,7 @@ public struct SpeedInputs: Sendable, Equatable {
 }
 
 public enum SpeedSource {
-    /// Load (0…1) for the selected source, or `nil` when it has no usable value.
+
     public static func load(for source: SpeedSourceKind, inputs: SpeedInputs) -> Double? {
         let raw: Double?
         switch source {

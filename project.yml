@@ -1,4 +1,3 @@
-# Source of truth for Zoomies.xcodeproj. Regenerate with `xcodegen generate` (see README).
 name: Zoomies
 options:
   bundleIdPrefix: com.abylkhaiyrov
@@ -57,7 +56,6 @@ targets:
         excludes:
           - Info.plist
           - Resources/Runners
-      # Plain PNG folders, not an asset catalog: built-in and user runners share one loader.
       - path: Zoomies/Resources/Runners
         type: folder
         buildPhase: resources

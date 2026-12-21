@@ -1,5 +1,4 @@
 #!/bin/bash
-# Fails if a built Zoomies.app exceeds the size budget. Usage: scripts/check-size.sh path/to/Zoomies.app [path/to/Zoomies.zip]
 set -euo pipefail
 
 APP="${1:?usage: check-size.sh Zoomies.app [Zoomies.zip]}"
@@ -9,7 +8,7 @@ MB=$((1024 * 1024))
 
 bytes() { find "$1" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s + 0 }'; }
 fail=0
-check() { # name actual limit
+check() {
     local pretty
     pretty=$(awk -v b="$2" 'BEGIN { printf "%.2f MB", b / 1048576 }')
     if [ "$2" -gt "$3" ]; then

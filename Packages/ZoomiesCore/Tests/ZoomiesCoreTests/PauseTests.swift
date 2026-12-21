@@ -22,7 +22,7 @@ import Testing
         #expect(reasons.isPaused)
         let changed3 = reasons.update(.screenLocked, active: false)
         #expect(changed3)
-        #expect(reasons.isPaused)  // display is still asleep
+        #expect(reasons.isPaused)
         let changed4 = reasons.update(.displaySleep, active: false)
         #expect(changed4)
         #expect(!reasons.isPaused)

@@ -1,6 +1,4 @@
 #!/bin/bash
-# Installs the pinned XcodeGen release (checksum verified) and adds it to PATH on GitHub Actions.
-# Pinned so that regenerating Zoomies.xcodeproj gives the same bytes locally and in CI.
 set -euo pipefail
 
 VERSION="2.49.1"

@@ -5,7 +5,6 @@ enum AppLanguage: String, CaseIterable, Sendable {
     case system, en, ru, es, zhHans = "zh-Hans"
 }
 
-/// Reads and writes settings in `UserDefaults`, with a schema version and sanitizing of bad values.
 @MainActor
 final class SettingsStore {
     private enum Key {
@@ -41,7 +40,6 @@ final class SettingsStore {
         defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:)) ?? .system
     }
 
-    /// Takes effect after a restart.
     func setLanguage(_ language: AppLanguage) {
         defaults.set(language.rawValue, forKey: Key.language)
         if language == .system {
@@ -60,7 +58,6 @@ final class SettingsStore {
         for observer in observers.values { observer(copy) }
     }
 
-    /// Calls `handler` after every change. Returns a token for `removeObserver`.
     @discardableResult
     func addObserver(_ handler: @escaping @MainActor (AppSettings) -> Void) -> UUID {
         let id = UUID()

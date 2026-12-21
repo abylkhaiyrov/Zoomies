@@ -1,9 +1,5 @@
 import Dispatch
 
-/// A repeating `DispatchSourceTimer` with 10 % leeway, so the system can coalesce wakeups.
-///
-/// Created stopped. `start` (re)schedules the existing source instead of creating a new one;
-/// `stop` suspends it. Suspend/resume calls are kept balanced. Not thread safe: use from one queue.
 final class PeriodicTimer {
     private let source: DispatchSourceTimer
     private var running = false
@@ -41,7 +37,7 @@ final class PeriodicTimer {
 
     deinit {
         source.cancel()
-        // A suspended or never-started source must be resumed before it is released.
+
         if !running { source.resume() }
     }
 }
