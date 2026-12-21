@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="45" height="36" viewBox="0 0 45 36">
+  <g transform="translate(0.105,0.105) scale(0.8947)">
+    <polyline points="33.00,18.60 27.60,25.03 22.20,31.47" fill="none" stroke="#000" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="30.00,18.60 24.88,25.26 17.74,29.69" fill="none" stroke="#000" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="17.50,18.60 22.90,25.03 28.30,31.47" fill="none" stroke="#000" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="14.50,18.60 19.62,25.26 24.74,31.91" fill="none" stroke="#000" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="24" cy="14.60" rx="12.77" ry="5.8" fill="#000"/>
+    <polygon points="31.00,11.60 38.00,5.90 38.00,12.90 32.00,18.60" fill="#000"/>
+    <ellipse cx="39" cy="8.90" rx="4.6" ry="4.2" fill="#000"/>
+    <path d="M 41.00,7.40 L 48.50,9.40 Q 49.50,11.10 47.50,12.10 L 41.00,12.40 Z" fill="#000"/>
+    <path d="M 37.00,5.70 Q 33.00,6.76 33.50,12.76 Q 38.00,11.90 40.00,6.40 Z" fill="#000"/>
+    <path d="M 11.00,12.60 Q 6.00,10.60 4.50,7.26" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+</svg>
