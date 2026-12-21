@@ -54,7 +54,7 @@ import Testing
         #expect(history.points(at: 50).isEmpty)
     }
 
-    @Test func networkRateIsWrapSafe() throws {
+    @Test func networkRateUsesTheFullSixtyFourBits() throws {
         let a = NetworkCounters(received: 1000, sent: 500)
         let b = NetworkCounters(received: 3000, sent: 1500)
         let rate = try #require(NetworkRate.between(a, b, elapsed: 2))
@@ -62,9 +62,15 @@ import Testing
         #expect(rate.upload == 500)
         let wrapped = try #require(
             NetworkRate.between(
-                NetworkCounters(received: UInt32.max - 99, sent: 0), NetworkCounters(received: 100, sent: 0), elapsed: 1
+                NetworkCounters(received: UInt64.max - 99, sent: 0), NetworkCounters(received: 100, sent: 0), elapsed: 1
             ))
         #expect(wrapped.download == 200)
+        let large = try #require(
+            NetworkRate.between(
+                NetworkCounters(received: 0, sent: 0), NetworkCounters(received: 10_000_000_000, sent: 6_000_000_000),
+                elapsed: 1))
+        #expect(large.download == 10_000_000_000)
+        #expect(large.upload == 6_000_000_000)
         #expect(NetworkRate.between(a, b, elapsed: 0) == nil)
     }
 

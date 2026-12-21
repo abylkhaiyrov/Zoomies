@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import IOKit
+import SystemConfiguration
 import ZoomiesCore
 
 struct MemoryStats: Equatable {
@@ -92,6 +93,7 @@ enum BatteryProbe {
 
 struct NetworkStats: Equatable {
     var interface: String
+    var displayName: String
     var address: String
     var rate: NetworkRate?
 }
@@ -99,6 +101,7 @@ struct NetworkStats: Equatable {
 @MainActor
 final class NetworkProbe {
     private var previous: (name: String, counters: NetworkCounters, time: Double)?
+    private var displayNames: [String: String]?
 
     func read() -> NetworkStats? {
         guard let primary = PrimaryInterface.choose(from: Self.interfaces()), let address = primary.ipv4 else {
@@ -111,55 +114,94 @@ final class NetworkProbe {
             rate = NetworkRate.between(previous.counters, primary.counters, elapsed: now - previous.time)
         }
         previous = (primary.name, primary.counters, now)
-        return NetworkStats(interface: primary.name, address: address, rate: rate)
+        if displayNames == nil { displayNames = Self.localizedNames() }
+        return NetworkStats(
+            interface: primary.name, displayName: displayNames?[primary.name] ?? primary.name, address: address,
+            rate: rate)
+    }
+
+    private static func localizedNames() -> [String: String] {
+        var names: [String: String] = [:]
+        for interface in SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? [] {
+            guard let bsd = SCNetworkInterfaceGetBSDName(interface) as String?,
+                let name = SCNetworkInterfaceGetLocalizedDisplayName(interface) as String?
+            else { continue }
+            names[bsd] = name
+        }
+        return names
     }
 
     private static func interfaces() -> [InterfaceInfo] {
-        var head: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&head) == 0, let first = head else { return [] }
-        defer { freeifaddrs(head) }
+        var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
+        var length = 0
+        guard sysctl(&mib, UInt32(mib.count), nil, &length, nil, 0) == 0, length > 0 else { return [] }
+        var buffer = [UInt8](repeating: 0, count: length)
+        guard sysctl(&mib, UInt32(mib.count), &buffer, &length, nil, 0) == 0 else { return [] }
 
         struct Partial {
-            var ipv4: String?
+            var name = ""
             var isUp = false
             var isLoopback = false
             var counters: NetworkCounters?
+            var ipv4: String?
         }
-        var byName: [String: Partial] = [:]
-        var order: [String] = []
+        var byIndex: [UInt16: Partial] = [:]
+        var order: [UInt16] = []
 
-        for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
-            let entry = pointer.pointee
-            guard let address = entry.ifa_addr else { continue }
-            let name = String(cString: entry.ifa_name)
-            if byName[name] == nil { order.append(name) }
-            var partial = byName[name] ?? Partial()
-            let flags = Int32(entry.ifa_flags)
-            partial.isUp = flags & IFF_UP != 0 && flags & IFF_RUNNING != 0
-            partial.isLoopback = flags & IFF_LOOPBACK != 0
-            switch Int32(address.pointee.sa_family) {
-            case AF_LINK:
-                if let data = entry.ifa_data {
-                    let stats = data.assumingMemoryBound(to: if_data.self).pointee
-                    partial.counters = NetworkCounters(received: stats.ifi_ibytes, sent: stats.ifi_obytes)
+        buffer.withUnsafeBytes { raw in
+            var offset = 0
+            while offset + 4 <= length {
+                let size = Int(raw.loadUnaligned(fromByteOffset: offset, as: UInt16.self))
+                guard size >= 4, offset + size <= length else { break }
+                defer { offset += size }
+                let type = Int32(raw[offset + 3])
+                if type == RTM_IFINFO2, size >= MemoryLayout<if_msghdr2>.size {
+                    let header = raw.loadUnaligned(fromByteOffset: offset, as: if_msghdr2.self)
+                    var name = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
+                    guard if_indextoname(UInt32(header.ifm_index), &name) != nil else { continue }
+                    let flags = header.ifm_flags
+                    var partial = byIndex[header.ifm_index] ?? Partial()
+                    if byIndex[header.ifm_index] == nil { order.append(header.ifm_index) }
+                    partial.name = String(
+                        decoding: name.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                    partial.isUp = flags & IFF_UP != 0 && flags & IFF_RUNNING != 0
+                    partial.isLoopback = flags & IFF_LOOPBACK != 0
+                    partial.counters = NetworkCounters(
+                        received: header.ifm_data.ifi_ibytes, sent: header.ifm_data.ifi_obytes)
+                    byIndex[header.ifm_index] = partial
+                } else if type == RTM_NEWADDR, size >= MemoryLayout<ifa_msghdr>.size {
+                    let header = raw.loadUnaligned(fromByteOffset: offset, as: ifa_msghdr.self)
+                    guard var partial = byIndex[header.ifam_index], partial.ipv4 == nil,
+                        let address = interfaceAddress(
+                            raw, from: offset + MemoryLayout<ifa_msghdr>.size, end: offset + size,
+                            mask: header.ifam_addrs)
+                    else { continue }
+                    partial.ipv4 = address
+                    byIndex[header.ifam_index] = partial
                 }
-            case AF_INET:
-                var inet = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
-                var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
-                if inet_ntop(AF_INET, &inet, &buffer, socklen_t(INET_ADDRSTRLEN)) != nil {
-                    partial.ipv4 = String(
-                        decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
-                }
-            default:
-                break
             }
-            byName[name] = partial
         }
-        return order.compactMap { name in
-            guard let partial = byName[name], let counters = partial.counters else { return nil }
+        return order.compactMap { index in
+            guard let partial = byIndex[index], let counters = partial.counters else { return nil }
             return InterfaceInfo(
-                name: name, ipv4: partial.ipv4, isUp: partial.isUp, isLoopback: partial.isLoopback,
+                name: partial.name, ipv4: partial.ipv4, isUp: partial.isUp, isLoopback: partial.isLoopback,
                 counters: counters)
         }
+    }
+
+    private static func interfaceAddress(_ raw: UnsafeRawBufferPointer, from start: Int, end: Int, mask: Int32)
+        -> String?
+    {
+        var position = start
+        for bit in 0..<Int(RTAX_MAX) where mask & (1 << Int32(bit)) != 0 {
+            guard position + 2 <= end else { return nil }
+            let length = Int(raw[position])
+            let family = Int32(raw[position + 1])
+            if bit == Int(RTAX_IFA), family == AF_INET, position + 8 <= end {
+                return "\(raw[position + 4]).\(raw[position + 5]).\(raw[position + 6]).\(raw[position + 7])"
+            }
+            position += length == 0 ? 4 : (length + 3) & ~3
+        }
+        return nil
     }
 }

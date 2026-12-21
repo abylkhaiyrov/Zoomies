@@ -119,8 +119,9 @@ enum PanelContentBuilder {
     static func network(_ snapshot: PanelSnapshot) -> PanelContent? {
         guard let network = snapshot.network else { return nil }
         return PanelContent(
-            symbol: "network", title: String(localized: "Network"), value: network.interface, bar: nil,
+            symbol: "network", title: String(localized: "Network"), value: network.displayName, bar: nil,
             rows: [
+                PanelRow(label: String(localized: "Interface"), value: network.interface),
                 PanelRow(label: String(localized: "Local IP"), value: network.address),
                 PanelRow(label: String(localized: "Download"), value: rate(network.rate?.download)),
                 PanelRow(label: String(localized: "Upload"), value: rate(network.rate?.upload)),

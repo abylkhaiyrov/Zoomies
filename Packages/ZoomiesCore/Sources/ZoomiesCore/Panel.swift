@@ -47,10 +47,10 @@ public struct LoadHistory: Sendable, Equatable {
 }
 
 public struct NetworkCounters: Sendable, Equatable {
-    public var received: UInt32
-    public var sent: UInt32
+    public var received: UInt64
+    public var sent: UInt64
 
-    public init(received: UInt32, sent: UInt32) {
+    public init(received: UInt64, sent: UInt64) {
         self.received = received
         self.sent = sent
     }

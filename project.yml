@@ -61,6 +61,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: ZoomiesCore
+      - sdk: SystemConfiguration.framework
     settings:
       base:
         PRODUCT_NAME: Zoomies
