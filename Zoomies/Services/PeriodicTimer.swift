@@ -1,43 +1,41 @@
-import Dispatch
+import CoreFoundation
+import Foundation
 
+@MainActor
 final class PeriodicTimer {
-    private let source: DispatchSourceTimer
-    private var running = false
+    private var timer: CFRunLoopTimer?
+    private var handler: (@MainActor () -> Void)?
+    private var interval = 0.0
+    var isRunning: Bool { timer != nil }
 
-    init(queue: DispatchQueue) {
-        source = DispatchSource.makeTimerSource(queue: queue)
+    func setHandler(_ handler: @escaping @MainActor () -> Void) {
+        self.handler = handler
     }
-
-    func setHandler(_ handler: @escaping @Sendable () -> Void) {
-        source.setEventHandler(handler: handler)
-    }
-
-    var isRunning: Bool { running }
 
     func start(interval: Double) {
         schedule(interval: interval)
-        if !running {
-            running = true
-            source.resume()
-        }
     }
 
     func schedule(interval: Double) {
-        let nanoseconds = Int(interval * 1_000_000_000)
-        source.schedule(
-            deadline: .now() + .nanoseconds(nanoseconds), repeating: .nanoseconds(nanoseconds),
-            leeway: .nanoseconds(nanoseconds / 10))
+        guard timer == nil || abs(interval - self.interval) > 0.0001 else { return }
+        invalidate()
+        self.interval = interval
+        let created = CFRunLoopTimerCreateWithHandler(
+            kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + interval, interval, 0, 0
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handler?() }
+        }
+        CFRunLoopTimerSetTolerance(created, interval / 10)
+        CFRunLoopAddTimer(CFRunLoopGetMain(), created, .commonModes)
+        timer = created
     }
 
     func stop() {
-        guard running else { return }
-        running = false
-        source.suspend()
+        invalidate()
     }
 
-    deinit {
-        source.cancel()
-
-        if !running { source.resume() }
+    private func invalidate() {
+        if let timer { CFRunLoopTimerInvalidate(timer) }
+        timer = nil
     }
 }

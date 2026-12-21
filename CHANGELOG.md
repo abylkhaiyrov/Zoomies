@@ -9,7 +9,8 @@ All notable changes to Zoomies are documented here. The format follows
 - Animated runner in the menu bar whose speed follows CPU load, memory, or a custom metric.
 - Three built-in runners (cat, dog, horse) and custom runners from
   `~/Library/Application Support/Zoomies/Runners`, picked up without a restart.
-- Menu with CPU, memory, free disk space and battery; battery is hidden on Macs without one.
+- Panel with Processor (and a 60-second graph), Memory, Storage, Battery, Network and My Metrics sections; the
+  battery section is hidden on Macs without a battery.
 - Custom metrics from JSON files in `~/Library/Application Support/Zoomies/Metrics`, with stale detection (`ttl`)
   and an error list in the menu.
 - Settings window: runner, speed source, speed range, percentage text, launch at login, language.

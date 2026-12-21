@@ -28,17 +28,20 @@ xattr -dr com.apple.quarantine /Applications/Zoomies.app
 
 ## Use
 
-Click the runner for the menu:
+Click the runner to open the panel. Its sections refresh once a second while the panel is open and cost nothing when it is closed:
 
-| Item                | What it does                                                          |
-| ------------------- | --------------------------------------------------------------------- |
-| CPU / Memory / Disk / Battery | Current system values (battery is hidden if your Mac has none) |
-| My Metrics          | Your own metrics from JSON files, with an **Errors** list if any file is broken |
-| Runner              | Choose the cat, the dog, the horse or one of your own runners         |
-| Speed Source        | What drives the speed: CPU (default), memory, or a custom metric      |
-| Show Percentage     | Show the load next to the runner                                      |
-| Open Zoomies Folder | Opens `~/Library/Application Support/Zoomies`                         |
-| Settings…           | Speed range, language, launch at login                                |
+| Section    | Shows                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| Processor  | Total load, system / user / free, and a 60-second graph                                        |
+| Memory     | Used share, memory pressure, app, wired and compressed memory                                  |
+| Storage    | Used share and used / total                                                                    |
+| Battery    | Charge, status, power source, maximum capacity, cycles, temperature (hidden without a battery) |
+| Network    | Interface, local IP, download and upload speed (read from interface counters, no requests)     |
+| My Metrics | Your own metrics from JSON files, with an **Errors** list if any file is broken                |
+
+Below the sections: **Runner**, **Speed Source**, **Show Percentage**, **Settings…**, **Open Zoomies Folder**,
+**Open Activity Monitor**, **Launch at Login**, **About**, **Report a Problem** and **Quit**. Sections can be reached with the
+arrow keys and open Activity Monitor (or the Zoomies folder for My Metrics) on Return.
 
 ## Add a runner
 

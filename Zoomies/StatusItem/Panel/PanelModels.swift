@@ -1,0 +1,58 @@
+import AppKit
+import ZoomiesCore
+
+enum PanelTint: Equatable {
+    case accent, warning, critical, good
+
+    var color: NSColor {
+        switch self {
+        case .accent: .controlAccentColor
+        case .warning: .systemOrange
+        case .critical: .systemRed
+        case .good: .systemGreen
+        }
+    }
+
+    init(_ level: UsageLevel) {
+        switch level {
+        case .normal: self = .accent
+        case .warning: self = .warning
+        case .critical: self = .critical
+        }
+    }
+}
+
+struct PanelBar: Equatable {
+    var fraction: Double
+    var tint: PanelTint
+}
+
+struct PanelRow: Equatable {
+    var label: String
+    var value: String
+    var indicator: PanelTint?
+    var dimmed = false
+}
+
+struct PanelContent: Equatable {
+    var symbol: String
+    var title: String
+    var value: String
+    var bar: PanelBar?
+    var rows: [PanelRow]
+    var history: [LoadHistory.Point]?
+}
+
+struct BatteryPanel: Equatable {
+    var info: BatteryInfo
+    var details: BatteryDetails?
+}
+
+struct PanelSnapshot: Equatable {
+    var cpu: CPUBreakdown?
+    var cpuHistory: [LoadHistory.Point]
+    var memory: MemoryStats?
+    var storage: StorageStats?
+    var battery: BatteryPanel?
+    var network: NetworkStats?
+}
