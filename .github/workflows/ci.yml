@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  # macos-latest currently points at macos-26 (arm64). Pinned explicitly, so that an image migration
+  # cannot silently change the compiler. Versions come from actions/runner-images (macos-26-arm64-Readme.md).
+  XCODE_VERSION: "26.6"
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodebuild -version | head -n 1 | grep -qx "Xcode $XCODE_VERSION"
+
+      - name: Install tools
+        run: |
+          brew install oxipng
+          scripts/install-xcodegen.sh
+
+      - name: Xcode project is in sync with project.yml
+        run: |
+          xcodegen generate
+          git diff --exit-code -- Zoomies.xcodeproj \
+            || { echo "::error::Zoomies.xcodeproj is out of date. Run 'xcodegen generate' and commit."; exit 1; }
+
+      - name: Lint (swift format)
+        run: swift format lint --strict --recursive Packages/ZoomiesCore/Sources Packages/ZoomiesCore/Tests Packages/ZoomiesCore/Package.swift Zoomies scripts/*.swift
+
+      - name: ZoomiesCore tests
+        working-directory: Packages/ZoomiesCore
+        run: swift test --enable-code-coverage
+
+      - name: Coverage (>= 80 %)
+        run: python3 scripts/check-coverage.py 80
+
+      - name: Translations complete
+        run: python3 scripts/check-translations.py
+
+      - name: Runner PNGs are optimized
+        run: scripts/check-png-optimized.sh
+
+      - name: Release build (universal)
+        run: |
+          xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" build
+
+      - name: Size budget
+        run: |
+          APP=build/Build/Products/Release/Zoomies.app
+          ditto -c -k --keepParent "$APP" build/Zoomies.zip
+          scripts/check-size.sh "$APP" build/Zoomies.zip
