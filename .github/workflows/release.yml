@@ -26,6 +26,7 @@ jobs:
       - name: Build
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION%%-*}"
           xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" build
@@ -34,23 +35,45 @@ jobs:
         run: |
           APP=build/Build/Products/Release/Zoomies.app
           codesign --force --deep --options runtime -s - "$APP"
-          codesign --verify --strict "$APP"
+          codesign --verify --deep --strict "$APP"
+          lipo -archs "$APP/Contents/MacOS/Zoomies" | tr ' ' '\n' | sort | paste -sd' ' - | grep -qx "arm64 x86_64"
+          scripts/check-no-demo.sh "$APP"
           ditto -c -k --keepParent "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
           scripts/check-size.sh "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
+          shasum -a 256 "Zoomies-${GITHUB_REF_NAME}.zip" > "Zoomies-${GITHUB_REF_NAME}.zip.sha256"
 
       - name: Release notes from CHANGELOG.md
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION%%-*}"
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" { found = 1; next }
             found && /^## \[/ { exit }
+            found && /^\[[^]]+\]: / { exit }
             found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then echo "No CHANGELOG entry for $VERSION" >&2; exit 1; fi
+          ' CHANGELOG.md > changelog.md
+          if [ ! -s changelog.md ]; then echo "No CHANGELOG entry for $VERSION" >&2; exit 1; fi
+          {
+            if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+              echo "Release candidate. Please try it and report problems before the final release."
+              echo
+            fi
+            cat changelog.md
+            echo
+            echo "### SHA-256"
+            echo
+            echo '```'
+            cat "Zoomies-${GITHUB_REF_NAME}.zip.sha256"
+            echo '```'
+            echo
+            echo "Zoomies is not notarized: right-click the app and choose **Open**, or run \`xattr -dr com.apple.quarantine /Applications/Zoomies.app\`."
+          } > notes.md
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "Zoomies-${GITHUB_REF_NAME}.zip" \
-            --title "Zoomies ${GITHUB_REF_NAME}" --notes-file notes.md
+          FLAGS=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then FLAGS+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "Zoomies-${GITHUB_REF_NAME}.zip" "Zoomies-${GITHUB_REF_NAME}.zip.sha256" \
+            --verify-tag --title "Zoomies ${GITHUB_REF_NAME}" --notes-file notes.md "${FLAGS[@]}"
