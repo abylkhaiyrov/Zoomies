@@ -100,33 +100,56 @@ final class SettingsModel {
         sources = options
     }
 
-    func selectRunner(_ id: String) { host.selectRunner(id: id); refresh() }
+    // Two-way properties, used through `$model.name` so SwiftUI bindings are plain key paths.
 
-    func selectSource(_ raw: String) {
-        if let source = SpeedSourceKind(rawValue: raw) { host.selectSource(source) }
-        refresh()
+    var runnerID: String {
+        get { settings.runnerID }
+        set { host.selectRunner(id: newValue); refresh() }
     }
 
-    func setShowPercent(_ show: Bool) { host.setShowPercent(show); refresh() }
-
-    func setSlow(_ value: Double) {
-        host.setSpeedRange(SpeedRange(slowInterval: value, fastInterval: settings.speedRange.fastInterval))
-        refresh()
+    var sourceID: String {
+        get { settings.speedSource.rawValue }
+        set {
+            if let source = SpeedSourceKind(rawValue: newValue) { host.selectSource(source) }
+            refresh()
+        }
     }
 
-    func setFast(_ value: Double) {
-        host.setSpeedRange(SpeedRange(slowInterval: settings.speedRange.slowInterval, fastInterval: value))
-        refresh()
+    var showPercent: Bool {
+        get { settings.showPercent }
+        set { host.setShowPercent(newValue); refresh() }
+    }
+
+    var slowInterval: Double {
+        get { settings.speedRange.slowInterval }
+        set {
+            host.setSpeedRange(SpeedRange(slowInterval: newValue, fastInterval: settings.speedRange.fastInterval))
+            refresh()
+        }
+    }
+
+    var fastInterval: Double {
+        get { settings.speedRange.fastInterval }
+        set {
+            host.setSpeedRange(SpeedRange(slowInterval: settings.speedRange.slowInterval, fastInterval: newValue))
+            refresh()
+        }
+    }
+
+    var launchesAtLogin: Bool {
+        get { launchAtLogin }
+        set { host.setLaunchAtLogin(newValue); refresh() }
+    }
+
+    var languageChoice: AppLanguage {
+        get { language }
+        set { host.setLanguage(newValue); refresh() }
     }
 
     func resetRange() {
         host.setSpeedRange(SpeedRange())
         refresh()
     }
-
-    func setLaunchAtLogin(_ enabled: Bool) { host.setLaunchAtLogin(enabled); refresh() }
-
-    func setLanguage(_ language: AppLanguage) { host.setLanguage(language); refresh() }
 }
 
 struct SettingsView: View {
@@ -135,33 +158,22 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Runner", selection: Binding(get: { model.settings.runnerID }, set: model.selectRunner)) {
+                Picker("Runner", selection: $model.runnerID) {
                     ForEach(model.runners) { Text($0.title).tag($0.id) }
                 }
-                Picker(
-                    "Speed Source",
-                    selection: Binding(get: { model.settings.speedSource.rawValue }, set: model.selectSource)
-                ) {
+                Picker("Speed Source", selection: $model.sourceID) {
                     ForEach(model.sources) { Text($0.title).tag($0.id) }
                 }
-                Toggle(
-                    "Show Percentage",
-                    isOn: Binding(get: { model.settings.showPercent }, set: model.setShowPercent))
+                Toggle("Show Percentage", isOn: $model.showPercent)
             }
             Section("Speed") {
-                intervalSlider(
-                    "Slowest frame (idle)", value: model.settings.speedRange.slowInterval,
-                    range: 0.05...1.0, set: model.setSlow)
-                intervalSlider(
-                    "Fastest frame (full load)", value: model.settings.speedRange.fastInterval,
-                    range: 0.01...0.2, set: model.setFast)
-                Button("Reset to Defaults", action: model.resetRange)
+                intervalSlider("Slowest frame (idle)", value: $model.slowInterval, range: 0.05...1.0)
+                intervalSlider("Fastest frame (full load)", value: $model.fastInterval, range: 0.01...0.2)
+                Button("Reset to Defaults") { model.resetRange() }
             }
             Section {
-                Toggle(
-                    "Launch at Login",
-                    isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
-                Picker("Language", selection: Binding(get: { model.language }, set: model.setLanguage)) {
+                Toggle("Launch at Login", isOn: $model.launchesAtLogin)
+                Picker("Language", selection: $model.languageChoice) {
                     Text("System").tag(AppLanguage.system)
                     Text(verbatim: "English").tag(AppLanguage.en)
                     Text(verbatim: "Русский").tag(AppLanguage.ru)
@@ -175,15 +187,14 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func intervalSlider(
-        _ title: LocalizedStringKey, value: Double, range: ClosedRange<Double>,
-        set: @escaping @MainActor @Sendable (Double) -> Void
-    ) -> some View {
+    private func intervalSlider(_ title: LocalizedStringKey, value: Binding<Double>, range: ClosedRange<Double>)
+        -> some View
+    {
         LabeledContent(title) {
             HStack {
-                Slider(value: Binding(get: { value }, set: set), in: range)
+                Slider(value: value, in: range)
                     .frame(width: 130)
-                Text("\(Int((value * 1000).rounded())) ms")
+                Text("\(Int((value.wrappedValue * 1000).rounded())) ms")
                     .monospacedDigit()
                     .frame(width: 64, alignment: .trailing)
             }
