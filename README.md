@@ -167,6 +167,7 @@ Measured on an Apple M2 Pro, macOS 26, Release build, with `proc_pid_rusage`:
   Zoomies picks the icon colour from the menu bar appearance the system reports for its status item, so on the other
   display the icon may have lower contrast.
 - **Not notarized.** See [Install](#install) for the first launch.
+- **`leaks` reports system objects.** On macOS 26 `leaks` lists about 290 small leaks (14 KB, constant over time) in the system's own `com.apple.linkd.autoShortcut` XPC connections created by AppKit; none come from Zoomies code.
 
 ## Build from source
 
