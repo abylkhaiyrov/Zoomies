@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+env:
+  # Same pinned toolchain as ci.yml (macos-latest = macos-26 arm64, Xcode 26.6).
+  XCODE_VERSION: "26.6"
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodebuild -version | head -n 1 | grep -qx "Xcode $XCODE_VERSION"
+
+      - name: Build
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" build
+
+      - name: Ad-hoc sign and package
+        run: |
+          APP=build/Build/Products/Release/Zoomies.app
+          codesign --force --deep --options runtime -s - "$APP"
+          codesign --verify --strict "$APP"
+          ditto -c -k --keepParent "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
+          scripts/check-size.sh "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "No CHANGELOG entry for $VERSION" >&2; exit 1; fi
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "Zoomies-${GITHUB_REF_NAME}.zip" \
+            --title "Zoomies ${GITHUB_REF_NAME}" --notes-file notes.md
