@@ -58,7 +58,9 @@ jobs:
             cat "Zoomies-${GITHUB_REF_NAME}.zip.sha256"
             echo '```'
             echo
-            echo "Zoomies is not notarized: right-click the app and choose **Open**, or run \`xattr -dr com.apple.quarantine /Applications/Zoomies.app\`."
+            echo "### Install"
+            echo
+            echo "Unzip, move \`Zoomies.app\` to \`/Applications\` and open it. Zoomies is not notarized: on the first launch right-click the app and choose **Open**, or run \`xattr -dr com.apple.quarantine /Applications/Zoomies.app\`. Details: [README](https://github.com/abylkhaiyrov/Zoomies#install)."
           } > notes.md
 
       - name: Publish
@@ -66,6 +68,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           FLAGS=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then FLAGS+=(--prerelease); fi
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then FLAGS+=(--prerelease --latest=false); else FLAGS+=(--latest); fi
           gh release create "$GITHUB_REF_NAME" "Zoomies-${GITHUB_REF_NAME}.zip" "Zoomies-${GITHUB_REF_NAME}.zip.sha256" \
             --verify-tag --title "Zoomies ${GITHUB_REF_NAME}" --notes-file notes.md "${FLAGS[@]}"
