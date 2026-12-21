@@ -1,71 +1,177 @@
 # Zoomies
 
-Маленький бегун для строки меню macOS. В строке меню бежит кошка (или собака, или лошадь), и чем усерднее работает Mac,
-тем быстрее она бежит. Клик открывает меню с CPU, памятью, диском и батареей, а ещё с вашими собственными метриками.
+[![CI](https://github.com/abylkhaiyrov/Zoomies/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abylkhaiyrov/Zoomies/actions/workflows/ci.yml)
+[![Последний релиз](https://img.shields.io/github/v/release/abylkhaiyrov/Zoomies?include_prereleases&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7)](https://github.com/abylkhaiyrov/Zoomies/releases)
+[![Лицензия: MIT](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-blue.svg)](LICENSE)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-lightgrey.svg)](#требования)
 
-[English version](README.md)
+Маленький бегун в строке меню macOS: чем сильнее нагружен Mac, тем быстрее бежит кот. [English version](README.md)
 
-- Нативное приложение на Swift/AppKit: без сторонних зависимостей, без сети, без телеметрии.
-- Экономно: два таймера (кадры и опрос CPU) с допуском на отклонение, кадры декодируются один раз, во сне и при
-  блокировке экрана всё останавливается.
-- Расширяется без пересборки: свои [бегуны](docs/runner-format.md) и [метрики](docs/metrics-format.md) добавляются
-  файлами в папку.
-- Интерфейс на английском, русском, испанском и китайском (упрощённом).
+![Кот в строке меню разгоняется с 5% до 100% нагрузки и замедляется обратно](docs/images/zoomies-running.gif)
 
-Нужна macOS 14 Sonoma или новее (Apple Silicon и Intel).
+## Возможности
+
+- **Бегуны.** Кот, пёс и лошадь, нарисованные специально для проекта. Скорость анимации следует за загрузкой
+  процессора, памяти или вашей собственной метрикой.
+- **Метрики.** Клик по бегуну открывает панель: процессор (с графиком за 60 секунд), память, хранилище, батарея, сеть
+  и ваши метрики. Пока панель открыта, данные обновляются раз в секунду, а закрытая она ничего не стоит.
+- **Свои метрики.** Любой скрипт пишет небольшой JSON-файл; Zoomies показывает его и может даже управлять по нему
+  скоростью бегуна.
+- **Свои бегуны.** Положите папку с PNG-кадрами в нужное место, и бегун появится в меню без перезапуска.
+- **Четыре языка.** Английский, русский, испанский и китайский (упрощённый).
+- **Автопауза.** Анимация останавливается во сне, при выключенном дисплее и на заблокированном экране, а в режиме
+  энергосбережения замедляется.
+
+## Скриншоты
+
+|                    Светлая тема                    |                    Тёмная тема                    |
+| :------------------------------------------------: | :-----------------------------------------------: |
+| ![Меню, светлая тема](docs/images/menu-ru-light.png) | ![Меню, тёмная тема](docs/images/menu-ru-dark.png) |
+
+Три встроенных бегуна в строке меню (светлой и тёмной):
+
+![Кот, пёс и лошадь на светлой строке меню](docs/images/menubar-runners-light.png)
+![Кот, пёс и лошадь на тёмной строке меню](docs/images/menubar-runners-dark.png)
+
+Скриншоты сделаны в демо-режиме, который есть только в отладочной сборке, с выдуманными числами (см.
+[Сборка из исходников](#сборка-из-исходников)).
 
 ## Установка
 
-1. Скачайте `Zoomies-vX.Y.Z.zip` из [Releases](https://github.com/abylkhaiyrov/Zoomies/releases) и распакуйте.
-2. Перенесите `Zoomies.app` в `/Applications` и откройте.
+1. Скачайте `Zoomies-vX.Y.Z.zip` со страницы [Releases](https://github.com/abylkhaiyrov/Zoomies/releases) и распакуйте.
+2. Перенесите `Zoomies.app` в `/Applications`.
+3. Откройте приложение. Zoomies не нотаризован, поэтому при первом запуске macOS предупредит о неизвестном
+   разработчике. Нажмите на приложение правой кнопкой и выберите **Открыть** либо снимите флаг карантина:
 
-Приложение не нотаризовано, поэтому при первом запуске macOS предупредит о неизвестном разработчике. Откройте его через
-правый клик → **Открыть** или снимите флаг карантина:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Zoomies.app
+   ```
 
-```sh
-xattr -dr com.apple.quarantine /Applications/Zoomies.app
+   В macOS 15 и новее пункта «Открыть» по правому клику может не быть: используйте **Системные настройки →
+   Конфиденциальность и безопасность → Всё равно открыть** или команду выше.
+
+SHA-256 каждого архива указан в описании релиза.
+
+## Требования
+
+macOS 14 Sonoma или новее, Apple Silicon или Intel (приложение универсальное).
+
+## Свои бегуны
+
+Бегун — это папка с PNG-кадрами (высота 36 px, прозрачный фон, от 2 до 32 кадров) и необязательным `manifest.json`:
+
+```
+~/Library/Application Support/Zoomies/Runners/fox/
+  manifest.json
+  frame_0.png  frame_1.png  …  frame_N.png
 ```
 
-## Использование
+```json
+{
+  "id": "fox",
+  "name": { "en": "Fox", "ru": "Лиса", "es": "Zorro", "zh-Hans": "狐狸" },
+  "template": true,
+  "speedFactor": 1.0,
+  "author": "you"
+}
+```
 
-Клик по бегуну открывает панель. Разделы обновляются раз в секунду, пока панель открыта, а в закрытом виде ничего не стоят:
+`template: true` позволяет системе перекрашивать чёрные кадры под светлую и тёмную строку меню. Полный формат и
+ограничения: [docs/runner-format.md](docs/runner-format.md).
 
-| Раздел      | Что показывает                                                                                      |
-| ----------- | --------------------------------------------------------------------------------------------------- |
-| Процессор   | Общая нагрузка, система / пользователь / свободно и график за 60 секунд                             |
-| Память      | Доля занятой, нагрузка на память, память приложений, зарезервированная и сжатая                     |
-| Хранилище   | Доля занятого и «занято / всего»                                                                    |
-| Батарея     | Заряд, состояние, источник питания, максимальная ёмкость, циклы, температура (скрыта без батареи)   |
-| Сеть        | Интерфейс, локальный IP, скорость загрузки и отдачи (читаются счётчики интерфейсов, без запросов)   |
-| Мои метрики | Ваши метрики из JSON-файлов; если файл с ошибкой, есть список **Ошибки**                            |
+## Свои метрики
 
-Ниже разделов: **Бегун**, **Источник скорости**, **Показывать %**, **Настройки…**, **Открыть папку Zoomies**,
-**Открыть Мониторинг системы**, **Запускать при входе**, **О программе**, **Сообщить о проблеме** и **Выйти**. Разделы доступны
-со стрелок, а Return открывает Мониторинг системы (для «Мои метрики» — папку Zoomies).
-
-## Свой бегун
-
-Положите папку с PNG-кадрами (высота 36 px) и необязательным `manifest.json` в
-`~/Library/Application Support/Zoomies/Runners/`. Бегун сразу появится в меню.
-Подробности: [docs/runner-format.md](docs/runner-format.md).
-
-## Своя метрика
-
-Пусть ваш скрипт записывает JSON-файл в `~/Library/Application Support/Zoomies/Metrics/`:
+Скрипт пишет JSON-файл в `~/Library/Application Support/Zoomies/Metrics/`; Zoomies следит за папкой и только читает
+файлы (скрипты он никогда не запускает). Схема: [schemas/metrics.schema.json](schemas/metrics.schema.json):
 
 ```json
 {
   "schemaVersion": 1,
-  "metrics": [{ "id": "build-queue", "title": "Очередь сборки", "value": 3, "max": 10 }]
+  "metrics": [
+    {
+      "id": "build-queue",
+      "title": "Очередь сборки",
+      "value": 4,
+      "max": 10,
+      "unit": "задач",
+      "level": "normal",
+      "updatedAt": "2026-12-21T12:00:00+05:00",
+      "ttl": 600
+    }
+  ]
 }
 ```
 
-Подробности, JSON Schema и пример для launchd: [docs/metrics-format.md](docs/metrics-format.md).
-Zoomies только читает эти файлы и сам ничего не запускает.
+Обязательны `id` и `title`; `max` позволяет метрике управлять бегуном (нагрузка = `value / max`); `level` принимает
+`normal`, `warning` или `critical`; метрика старше `ttl` секунд отображается серой.
+
+Пример скрипта, который сообщает о заполнении диска и запускается launchd раз в минуту (`~/bin/zoomies-disk.sh`):
+
+```sh
+#!/bin/bash
+set -euo pipefail
+DIR="$HOME/Library/Application Support/Zoomies/Metrics"
+mkdir -p "$DIR"
+used=$(df -k / | awk 'NR == 2 { gsub("%", "", $5); print $5 }')
+tmp="$DIR/.disk.tmp"
+printf '{"schemaVersion":1,"metrics":[{"id":"disk-used","title":"Диск занят","value":%s,"max":100,"unit":"%%","ttl":300}]}\n' "$used" > "$tmp"
+mv "$tmp" "$DIR/disk.json"
+```
+
+`~/Library/LaunchAgents/com.example.zoomies-disk.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.example.zoomies-disk</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>/Users/YOU/bin/zoomies-disk.sh</string></array>
+  <key>StartInterval</key><integer>60</integer>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+```
+
+```sh
+chmod +x ~/bin/zoomies-disk.sh
+launchctl load ~/Library/LaunchAgents/com.example.zoomies-disk.plist
+```
+
+Подробнее (уровни, устаревшие метрики, безопасная запись): [docs/metrics-format.md](docs/metrics-format.md).
+
+## Приватность
+
+Zoomies не открывает сетевых соединений, в нём нет телеметрии и аналитики. Всё, что он показывает, читается локально:
+системные счётчики (процессор, память, диск, батарея, счётчики байт сетевого интерфейса) и файлы в его собственной
+папке. Ничего не покидает ваш Mac. Код достаточно мал, чтобы проверить это самому.
+
+## Производительность
+
+Замеры на Apple M2 Pro, macOS 26, Release-сборка, через `proc_pid_rusage`:
+
+| Показатель                                    | Результат                      | Цель           |
+| --------------------------------------------- | ------------------------------ | -------------- |
+| CPU, система в простое                        | 0,20–0,30 %                    | ≤ 0,3 %        |
+| CPU, система под нагрузкой (бегун на максимуме) | 0,6 %                        | ≤ 1 %          |
+| Пробуждения, простой                          | 6,4–7,0 в секунду              | ≤ 8            |
+| Пробуждения, экран заблокирован (пауза)       | 0,1 в секунду                  | —              |
+| Память (footprint)                            | 12,5 МБ                        | ≤ 25 МБ        |
+| Рост памяти за 1 час                          | +0,06 МБ (12,53 → 12,59)                 | ≤ 2 МБ/24 ч    |
+| Утечки по `leaks`                             | 0 своих; 3 системных XPC-цикла (14 КБ), число не растёт                     | 0 от Zoomies   |
+| Размер приложения / бинарника / архива        | 1,25 МБ / 1,11 МБ / 0,55 МБ    | ≤ 5 МБ         |
+
+## Известные ограничения
+
+- **Несколько дисплеев.** Если обои разные, строка меню может быть светлой на одном дисплее и тёмной на другом.
+  Zoomies выбирает цвет значка по внешнему виду строки меню, который система сообщает для его элемента, поэтому на
+  другом дисплее контраст значка может быть ниже.
+- **Нет нотаризации.** О первом запуске см. [Установка](#установка).
 
 ## Сборка из исходников
 
-Нужен Xcode 26.6 или новее (версия из CI; целевая ОС — macOS 14).
+Нужен Xcode 26.6 или новее (версия, которую использует CI; минимальная система для запуска — macOS 14).
 
 ```sh
 git clone https://github.com/abylkhaiyrov/Zoomies.git
@@ -75,32 +181,23 @@ xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Release \
 open build/Build/Products/Release/Zoomies.app
 ```
 
-Тесты логики (`ZoomiesCore`):
+`Zoomies.xcodeproj` генерируется из [`project.yml`](project.yml) с помощью [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Правьте `project.yml`, а не `.pbxproj` вручную, и пересоздавайте проект (CI падает, если проект не синхронизирован):
 
 ```sh
-cd Packages/ZoomiesCore && swift test
-```
-
-Полезные скрипты: `scripts/render-runners.sh` (SVG → PNG-кадры), `scripts/check-size.sh` (бюджет размера),
-`scripts/check-translations.py` (переводы на все 4 языка), `scripts/check-coverage.py`,
-`scripts/check-png-optimized.sh`.
-Логи смотрите в Console.app по subsystem `com.abylkhaiyrov.zoomies`. Автопауза видна в категории `engine`:
-`paused: screenLocked` (или `systemSleep`, `displaySleep`) и `resumed`.
-
-## Пересоздание Xcode-проекта
-
-`Zoomies.xcodeproj` генерируется из [`project.yml`](project.yml) утилитой [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-Правьте `project.yml` (например, чтобы добавить параметр сборки), а не `.pbxproj` вручную. Новые исходники внутри
-`Zoomies/` подхватываются автоматически.
-
-```sh
-brew install xcodegen      # в CI закреплена 2.49.1: scripts/install-xcodegen.sh
+brew install xcodegen     # CI использует 2.49.1: scripts/install-xcodegen.sh
 xcodegen generate
 ```
 
-CI заново генерирует проект и падает, если результат отличается от закоммиченного, поэтому коммитьте обновлённый
-`Zoomies.xcodeproj` вместе с изменением `project.yml`.
+Тесты слоя логики: `cd Packages/ZoomiesCore && swift test`.
+
+Отладочная сборка понимает `--demo`: выдуманные значения метрик, IP `192.168.1.10` и пример своей метрики, при этом
+настоящие настройки и файлы не затрагиваются. `scripts/demo-images.sh` использует его, чтобы пересоздать
+`docs/images/`. В Release-сборку этот код не попадает, CI это проверяет.
+
+Логи смотрите в Console.app по подсистеме `com.abylkhaiyrov.zoomies`. Автопауза видна в категории `engine` как
+`paused: screenLocked` (или `systemSleep`, `displaySleep`) и `resumed`.
 
 ## Лицензия
 
-[MIT](LICENSE). Кадры кошки, собаки и лошади нарисованы специально для проекта.
+[MIT](LICENSE). Кадры кота, пса и лошади — оригинальные рисунки, сделанные для этого проекта.

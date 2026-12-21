@@ -9,6 +9,8 @@ CPU_LIMIT_PERCENT = 0.3
 WAKEUPS_LIMIT = 8.0
 FOOTPRINT_LIMIT_MB = 25.0
 WARMUP_SECONDS = 600
+TREND_MIN_HOURS = 6
+SHORT_RUN_GROWTH_LIMIT_MB = 0.5
 
 
 def load(path):
@@ -78,7 +80,10 @@ def main():
     print()
     print(f"[{verdict(not exited)}] process stayed alive")
     print(f"[{verdict(max(footprint) <= FOOTPRINT_LIMIT_MB)}] footprint <= {FOOTPRINT_LIMIT_MB:.0f} MB")
-    print(f"[{verdict(growth_24h <= FOOTPRINT_GROWTH_LIMIT_MB)}] growth per 24 h <= {FOOTPRINT_GROWTH_LIMIT_MB:.0f} MB (trend)")
+    if hours >= TREND_MIN_HOURS:
+        print(f"[{verdict(growth_24h <= FOOTPRINT_GROWTH_LIMIT_MB)}] growth per 24 h <= {FOOTPRINT_GROWTH_LIMIT_MB:.0f} MB (trend)")
+    else:
+        print(f"[{verdict(growth_observed <= SHORT_RUN_GROWTH_LIMIT_MB)}] observed growth <= {SHORT_RUN_GROWTH_LIMIT_MB} MB (run is shorter than {TREND_MIN_HOURS} h, the 24 h trend is not judged)")
     print(f"[{verdict(statistics.fmean(cpu) <= CPU_LIMIT_PERCENT)}] mean cpu <= {CPU_LIMIT_PERCENT}% (idle target)")
     print(f"[{verdict(statistics.fmean(wakeups) <= WAKEUPS_LIMIT)}] mean wakeups <= {WAKEUPS_LIMIT:.0f}/s")
     return 0
