@@ -47,6 +47,9 @@ jobs:
       - name: Coverage (>= 80 %)
         run: python3 scripts/check-coverage.py 80
 
+      - name: CHANGELOG has the current version
+        run: python3 scripts/changelog-section.py "$(grep -m1 MARKETING_VERSION project.yml | awk '{print $2}')" > /dev/null
+
       - name: Translations complete
         run: python3 scripts/check-translations.py
 
