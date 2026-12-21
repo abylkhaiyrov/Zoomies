@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.setRange(settingsStore.settings.speedRange)
         controller.setShowPercent(settingsStore.settings.showPercent)
 
-        stateObserver.onPausedChange = { [weak self] paused in self?.setPaused(paused) }
+        stateObserver.onPauseReasonsChange = { [weak self] reasons in self?.setPauseReasons(reasons) }
         stateObserver.onLowPowerChange = { [weak self] enabled in self?.engine.setLowPowerMode(enabled) }
         stateObserver.start()
         engine.setLowPowerMode(stateObserver.isLowPowerMode)
@@ -132,9 +132,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         metricsService.setPolling(kinds)
     }
 
-    private func setPaused(_ paused: Bool) {
-        engine.setPaused(paused)
-        metricsService.setSuspended(paused)
+    /// Pauses or resumes the frame timer and the poll timer, and logs why (visible in Console.app,
+    /// subsystem `com.abylkhaiyrov.zoomies`, category `engine`).
+    private func setPauseReasons(_ reasons: PauseReasons) {
+        if reasons.isPaused {
+            Log.engine.notice("paused: \(reasons.description, privacy: .public)")
+        } else {
+            Log.engine.notice("resumed")
+        }
+        engine.setPaused(reasons.isPaused)
+        metricsService.setSuspended(reasons.isPaused)
     }
 
     private func applyRunner() {

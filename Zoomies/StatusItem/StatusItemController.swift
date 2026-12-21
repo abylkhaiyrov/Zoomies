@@ -36,10 +36,10 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
     private let content = StatusContentView(frame: .zero)
     private var showPercent = true
     private var lastPercent: Int?
-    private var lastHadValue = true
     private var lastSourceName = ""
     private var cpuItem: NSMenuItem?
     private var menuIsOpen = false
+    private var appearanceObservation: NSKeyValueObservation?
 
     init(actions: any StatusItemActions, data: any StatusItemDataSource) {
         self.actions = actions
@@ -54,6 +54,13 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
             content.autoresizingMask = [.width, .height]
             button.addSubview(content)
             button.setAccessibilityLabel("Zoomies")
+            // The icon colour follows the menu bar's appearance, which belongs to the button's window and
+            // can differ from the system theme (for example a dark menu bar over a dark wallpaper in
+            // light mode). KVO delivers every change, including when the menu is opened.
+            appearanceObservation = button.observe(\.effectiveAppearance, options: [.initial, .new]) {
+                [weak self] button, _ in
+                MainActor.assumeIsolated { self?.content.applyAppearance(button.effectiveAppearance) }
+            }
         }
     }
 
@@ -89,11 +96,7 @@ final class StatusItemController: NSObject, NSMenuDelegate, FrameSink {
         lastPercent = percent
         lastSourceName = sourceName
         guard let button = statusItem.button else { return }
-        if showPercent {
-            // Figure spaces have the width of a digit, so the text keeps its width.
-            let text = percent.map { String(repeating: "\u{2007}", count: 3 - String($0).count) + "\($0)%" }
-            content.setText(text ?? "–")
-        }
+        if showPercent { content.setPercent(percent) }
         if let percent {
             button.setAccessibilityLabel(String(localized: "Zoomies, \(sourceName) \(percent)%"))
         } else {
