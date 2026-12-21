@@ -1,7 +1,6 @@
 import Foundation
 import ZoomiesCore
 
-/// User-facing explanations of validation problems. Full sentences, never assembled from fragments.
 enum Localized {
     static func reason(for issue: RunnerIssue) -> String {
         switch issue {

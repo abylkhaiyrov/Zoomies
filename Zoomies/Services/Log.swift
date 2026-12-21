@@ -1,6 +1,5 @@
 import os
 
-/// `os.Logger` instances; read them in Console.app by subsystem `com.abylkhaiyrov.zoomies`.
 enum Log {
     static let subsystem = "com.abylkhaiyrov.zoomies"
     static let engine = Logger(subsystem: subsystem, category: "engine")

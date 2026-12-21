@@ -1,11 +1,7 @@
-/// A name that is either a plain string or a table of translations keyed by language code.
 public enum LocalizedName: Sendable, Equatable {
     case plain(String)
     case table([String: String])
 
-    /// Picks the best name for the given language codes (most preferred first).
-    ///
-    /// Order: exact code, language prefix (`zh-Hans-CN` → `zh-Hans` → `zh`), `en`, first available.
     public func resolve(languages: [String]) -> String? {
         switch self {
         case .plain(let text):

@@ -1,8 +1,6 @@
 import AppKit
 import ZoomiesCore
 
-/// The single place where modules are created and connected. Data flows one way:
-/// sources → services → animation engine → status item.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let paths: AppPaths
@@ -24,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuOpen = false
     private var sourceName = ""
     private var tasks: [Task<Void, Never>] = []
+    private var networkProbe: NetworkProbe?
+    private var samplingCPU = false
 
     override init() {
         let paths = AppPaths()
@@ -50,11 +50,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         settingsStore.addObserver { [weak self] settings in self?.settingsChanged(settings) }
 
-        let readings = metricsService.readings
+        engine.onPoll = { [weak self] in self?.poll() }
+        engine.onResume = { [weak self] in self?.resumeSampling() }
+
         let catalogs = runnerStore.catalogs
         let snapshots = customStore.snapshots
         tasks = [
-            Task { [weak self] in for await reading in readings { self?.handle(reading) } },
             Task { [weak self] in for await catalog in catalogs { self?.handle(catalog) } },
             Task { [weak self] in for await snapshot in snapshots { self?.handle(snapshot) } },
         ]
@@ -70,17 +71,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         batteryMonitor.stop()
     }
 
-    // MARK: Data flow
-
-    private func handle(_ reading: SpeedReading) {
-        switch reading.kind {
-        case .cpu:
-            inputs.cpu = reading.value
-            statusItemController?.updateMenuCPU(reading.value)
-        case .memory:
-            inputs.memory = reading.value
+    private func poll() {
+        let source = settingsStore.settings.speedSource
+        if source == .cpu || menuOpen, let load = metricsService.sampleCPU() {
+            inputs.cpu = load
+        }
+        if source == .memory, let load = metricsService.sampleMemoryLoad() {
+            inputs.memory = load
         }
         refreshLoad()
+        if menuOpen { statusItemController?.refreshMenu() }
+    }
+
+    private func resumeSampling() {
+        if samplingCPU { metricsService.resetCPUBaseline() }
     }
 
     private func handle(_ catalog: RunnerCatalog) {
@@ -98,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateSourceName()
         refreshLoad()
         settingsWindow.refresh()
+        if menuOpen { statusItemController?.refreshMenuMetrics() }
     }
 
     private func settingsChanged(_ settings: AppSettings) {
@@ -120,20 +125,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sourceName = Localized.sourceName(settingsStore.settings.speedSource, metrics: custom.metrics)
     }
 
-    /// CPU and memory are polled only when something needs them: the speed source, or the open menu.
     private func updatePolling() {
-        var kinds: Set<SystemMetricKind> = []
-        switch settingsStore.settings.speedSource {
-        case .cpu: kinds.insert(.cpu)
-        case .memory: kinds.insert(.memory)
-        case .custom: break
+        let source = settingsStore.settings.speedSource
+        let needsCPU = source == .cpu || menuOpen
+        if needsCPU && !samplingCPU { metricsService.resetCPUBaseline() }
+        samplingCPU = needsCPU
+        let interval: Double
+        if needsCPU {
+            interval = 1
+        } else if source == .memory {
+            interval = 2
+        } else {
+            interval = 0
         }
-        if menuOpen { kinds.insert(.cpu) }
-        metricsService.setPolling(kinds)
+        engine.setPollInterval(interval)
     }
 
-    /// Pauses or resumes the frame timer and the poll timer, and logs why (visible in Console.app,
-    /// subsystem `com.abylkhaiyrov.zoomies`, category `engine`).
     private func setPauseReasons(_ reasons: PauseReasons) {
         if reasons.isPaused {
             Log.engine.notice("paused: \(reasons.description, privacy: .public)")
@@ -141,7 +148,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.engine.notice("resumed")
         }
         engine.setPaused(reasons.isPaused)
-        metricsService.setSuspended(reasons.isPaused)
     }
 
     private func applyRunner() {
@@ -150,7 +156,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fallback = AppSettings.defaultRunnerID
         let exists = catalog.entries.contains { $0.id == wanted }
         if !exists && wanted != fallback {
-            // The chosen runner is gone: go back to the default one.
             Log.runners.notice("runner \(wanted, privacy: .public) is missing, using \(fallback, privacy: .public)")
             settingsStore.update { $0.runnerID = fallback }
             return
@@ -164,8 +169,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItemController?.setRunner(runner)
         engine.setRunner(frameCount: runner.frames.count, speedFactor: runner.speedFactor)
     }
-
-    // MARK: Alerts
 
     private func showError(_ message: String, detail: String) {
         NSApp.activate()
@@ -185,17 +188,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-// MARK: - Menu
-
 extension AppDelegate: StatusItemActions, StatusItemDataSource {
     var settings: AppSettings { settingsStore.settings }
     var runnerCatalog: RunnerCatalog { catalog }
     var customMetrics: MetricsSnapshot { custom }
-    var lastCPULoad: Double? { inputs.cpu }
     var launchAtLoginEnabled: Bool { loginItem.isEnabled }
-    var battery: BatteryInfo? { batteryMonitor.info }
 
-    func systemSnapshot() -> SystemMetricsSnapshot { metricsService.snapshot() }
+    func panelSnapshot() -> PanelSnapshot {
+        if networkProbe == nil { networkProbe = NetworkProbe() }
+        return PanelSnapshot(
+            cpu: metricsService.cpuBreakdown,
+            cpuHistory: metricsService.cpuHistory.points(at: ProcessInfo.processInfo.systemUptime),
+            memory: MemoryProbe.read(includePressure: true), storage: StorageProbe.read(),
+            battery: batteryMonitor.info.map { BatteryPanel(info: $0, details: BatteryProbe.read()) },
+            network: networkProbe?.read())
+    }
 
     func selectRunner(id: String) { settingsStore.update { $0.runnerID = id } }
     func selectSource(_ source: SpeedSourceKind) { settingsStore.update { $0.speedSource = source } }
@@ -203,6 +210,15 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     func setSpeedRange(_ range: SpeedRange) { settingsStore.update { $0.speedRange = range } }
 
     func openZoomiesFolder() { NSWorkspace.shared.open(paths.root) }
+
+    func openActivityMonitor() {
+        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+    }
+
+    func reportProblem() {
+        if let url = URL(string: "https://github.com/abylkhaiyrov/Zoomies/issues") { NSWorkspace.shared.open(url) }
+    }
+
     func openSettings() { settingsWindow.show() }
     func toggleLaunchAtLogin() { setLaunchAtLogin(!loginItem.isEnabled) }
 
@@ -215,11 +231,10 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
 
     func menuVisibilityChanged(isOpen: Bool) {
         menuOpen = isOpen
+        if !isOpen { networkProbe = nil }
         updatePolling()
     }
 }
-
-// MARK: - Settings window
 
 extension AppDelegate: SettingsHost {
     var language: AppLanguage { settingsStore.language }

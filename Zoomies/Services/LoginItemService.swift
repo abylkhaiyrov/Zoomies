@@ -1,6 +1,5 @@
 import ServiceManagement
 
-/// Launch at login through `SMAppService.mainApp`.
 @MainActor
 struct LoginItemService {
     var isEnabled: Bool {

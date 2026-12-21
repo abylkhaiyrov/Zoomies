@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Fails if line coverage of ZoomiesCore sources is below the threshold (default 80 %).
-
-Run after `swift test --enable-code-coverage` inside Packages/ZoomiesCore.
-"""
 import glob
 import json
 import sys

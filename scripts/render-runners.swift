@@ -1,5 +1,3 @@
-// Renders art/runners/<id>/frame_N.svg into 1 px = 1 SVG unit PNGs (height 36 px).
-// Usage: swift scripts/render-runners.swift <art-dir> <output-dir>
 import AppKit
 
 let arguments = CommandLine.arguments
@@ -24,7 +22,7 @@ func render(svg: URL, to destination: URL) throws {
             bytesPerRow: 0, bitsPerPixel: 0),
         let context = NSGraphicsContext(bitmapImageRep: rep)
     else { throw NSError(domain: "render", code: 2) }
-    rep.size = NSSize(width: Double(width) / 2, height: Double(height) / 2)  // 144 dpi: @2x
+    rep.size = NSSize(width: Double(width) / 2, height: Double(height) / 2)
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = context
     context.imageInterpolation = .high

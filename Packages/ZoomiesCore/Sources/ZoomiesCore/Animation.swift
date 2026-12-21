@@ -1,6 +1,5 @@
 import Foundation
 
-/// Frame interval bounds: `slowInterval` at 0 % load, `fastInterval` at 100 % load.
 public struct SpeedRange: Sendable, Equatable {
     public static let defaultSlow = 0.2
     public static let defaultFast = 0.025
@@ -9,7 +8,6 @@ public struct SpeedRange: Sendable, Equatable {
     public let slowInterval: Double
     public let fastInterval: Double
 
-    /// Values are clamped to `allowedBounds`, and `fastInterval` never exceeds `slowInterval`.
     public init(slowInterval: Double = defaultSlow, fastInterval: Double = defaultFast) {
         let bounds = Self.allowedBounds
         let slow = Self.clamp(slowInterval, to: bounds, fallback: Self.defaultSlow)
@@ -29,7 +27,6 @@ public struct SpeedRange: Sendable, Equatable {
 public enum FrameTiming {
     public static let speedFactorBounds: ClosedRange<Double> = 0.25...4.0
 
-    /// Linear mapping of load (0…1) to a frame interval, scaled by the runner's speed factor.
     public static func targetInterval(load: Double, range: SpeedRange, speedFactor: Double = 1)
         -> Double
     {
@@ -42,7 +39,6 @@ public enum FrameTiming {
         return base / factor
     }
 
-    /// Clamps to 0…1; NaN becomes 0.
     public static func clampUnit(_ value: Double) -> Double {
         guard value.isFinite else { return value == .infinity ? 1 : 0 }
         return min(max(value, 0), 1)
@@ -55,7 +51,6 @@ public enum FrameRateLimits {
     public static let idleFPS = 5.0
     public static let idleLoadThreshold = 0.05
 
-    /// Shortest allowed frame interval for the given conditions.
     public static func minimumInterval(load: Double, lowPowerMode: Bool) -> Double {
         var fps = maxFPS
         if lowPowerMode { fps = min(fps, lowPowerFPS) }
@@ -68,7 +63,6 @@ public enum FrameRateLimits {
     }
 }
 
-/// Exponential smoothing of the frame interval so load spikes do not make the runner jerk.
 public struct IntervalSmoother: Sendable, Equatable {
     public let timeConstant: Double
     public private(set) var value: Double
@@ -78,7 +72,6 @@ public struct IntervalSmoother: Sendable, Equatable {
         self.timeConstant = max(timeConstant, 0.001)
     }
 
-    /// Moves `value` toward `target` over `elapsed` seconds and returns the new value.
     @discardableResult
     public mutating func step(toward target: Double, elapsed: Double) -> Double {
         let alpha = 1 - exp(-max(elapsed, 0) / timeConstant)

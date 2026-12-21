@@ -1,4 +1,3 @@
-/// Why animation and polling are paused. Any reason pauses; all must clear to resume.
 public struct PauseReasons: OptionSet, Sendable, Equatable, CustomStringConvertible {
     public let rawValue: Int
 
@@ -12,7 +11,6 @@ public struct PauseReasons: OptionSet, Sendable, Equatable, CustomStringConverti
 
     public var isPaused: Bool { !isEmpty }
 
-    /// Names of the active reasons, e.g. `displaySleep, screenLocked`; `none` when empty.
     public var description: String {
         let names: [(PauseReasons, String)] = [
             (.systemSleep, "systemSleep"), (.displaySleep, "displaySleep"), (.screenLocked, "screenLocked"),
@@ -21,7 +19,6 @@ public struct PauseReasons: OptionSet, Sendable, Equatable, CustomStringConverti
         return active.isEmpty ? "none" : active.joined(separator: ", ")
     }
 
-    /// Sets or clears one reason. Returns `true` if the set of reasons changed.
     @discardableResult
     public mutating func update(_ reason: PauseReasons, active: Bool) -> Bool {
         let before = self

@@ -6,11 +6,11 @@ protocol FrameSink: AnyObject {
     func showFrame(_ index: Int)
 }
 
-/// Drives the frame timer. A tick only advances an index and calls the sink; the interval is
-/// recomputed from the smoothed target and the timer is re-scheduled only when it changed noticeably.
 @MainActor
 final class AnimationEngine {
     weak var sink: (any FrameSink)?
+    var onPoll: (@MainActor () -> Void)?
+    var onResume: (@MainActor () -> Void)?
 
     private let timer: PeriodicTimer
     private var frameCount = 0
@@ -22,17 +22,16 @@ final class AnimationEngine {
     private var paused = false
     private var smoother: IntervalSmoother
     private var scheduledInterval: Double
+    private var pollNanoseconds: UInt64 = 0
+    private var lastPoll: UInt64 = 0
 
     init() {
-        timer = PeriodicTimer(queue: .main)
+        timer = PeriodicTimer()
         smoother = IntervalSmoother(initial: SpeedRange.defaultSlow)
         scheduledInterval = SpeedRange.defaultSlow
-        timer.setHandler { [weak self] in
-            MainActor.assumeIsolated { self?.tick() }
-        }
+        timer.setHandler { [weak self] in self?.tick() }
     }
 
-    /// Switches to a new runner. The first frame is shown immediately.
     func setRunner(frameCount: Int, speedFactor: Double) {
         self.frameCount = frameCount
         self.speedFactor = speedFactor
@@ -56,6 +55,18 @@ final class AnimationEngine {
     func setPaused(_ paused: Bool) {
         guard paused != self.paused else { return }
         self.paused = paused
+        if !paused {
+            lastPoll = DispatchTime.now().uptimeNanoseconds
+            onResume?()
+        }
+        updateTimer()
+    }
+
+    func setPollInterval(_ seconds: Double) {
+        let nanoseconds = seconds > 0 ? UInt64(seconds * 1_000_000_000) : 0
+        guard nanoseconds != pollNanoseconds else { return }
+        pollNanoseconds = nanoseconds
+        lastPoll = DispatchTime.now().uptimeNanoseconds
         updateTimer()
     }
 
@@ -66,7 +77,7 @@ final class AnimationEngine {
     }
 
     private func updateTimer() {
-        if paused || frameCount < 2 {
+        if paused || (frameCount < 2 && pollNanoseconds == 0) {
             timer.stop()
             return
         }
@@ -75,10 +86,18 @@ final class AnimationEngine {
     }
 
     private func tick() {
-        guard frameCount > 0 else { return }
-        index += 1
-        if index >= frameCount { index = 0 }
-        sink?.showFrame(index)
+        if frameCount > 0 {
+            index += 1
+            if index >= frameCount { index = 0 }
+            sink?.showFrame(index)
+        }
+        if pollNanoseconds > 0 {
+            let now = DispatchTime.now().uptimeNanoseconds
+            if now &- lastPoll >= pollNanoseconds {
+                lastPoll = now
+                onPoll?()
+            }
+        }
 
         let next = smoother.step(toward: targetInterval(), elapsed: scheduledInterval)
         if abs(next - scheduledInterval) > scheduledInterval * 0.04 {

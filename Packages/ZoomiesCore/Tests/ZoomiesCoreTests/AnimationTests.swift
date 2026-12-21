@@ -62,8 +62,8 @@ import Testing
     @Test func smootherDoesNotJumpOnSpike() {
         var smoother = IntervalSmoother(initial: 0.2, timeConstant: 0.6)
         let first = smoother.step(toward: 0.025, elapsed: 0.1)
-        #expect(first > 0.15)  // only a small part of the way after one short tick
-        #expect(smoother.step(toward: 0.025, elapsed: -5) == first)  // negative time is ignored
+        #expect(first > 0.15)
+        #expect(smoother.step(toward: 0.025, elapsed: -5) == first)
         smoother.reset(to: 0.1)
         #expect(smoother.value == 0.1)
         #expect(IntervalSmoother(initial: 1, timeConstant: 0).timeConstant > 0)

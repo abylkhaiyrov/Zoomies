@@ -25,7 +25,7 @@ private let full = """
         #expect(metric.max == 100)
         #expect(metric.level == .warning)
         #expect(metric.ttl == 600)
-        #expect(metric.updatedAt == Date(timeIntervalSince1970: 1_797_836_400))  // 07:00:00Z
+        #expect(metric.updatedAt == Date(timeIntervalSince1970: 1_797_836_400))
         #expect(metric.loadFraction == 0.42)
     }
 

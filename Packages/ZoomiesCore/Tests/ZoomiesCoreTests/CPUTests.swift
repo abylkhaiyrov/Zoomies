@@ -6,7 +6,7 @@ import Testing
     @Test func loadFromTwoSamples() throws {
         let a = CPUTicks(user: 100, system: 50, idle: 800, nice: 50)
         let b = CPUTicks(user: 160, system: 70, idle: 850, nice: 70)
-        // busy = 60 + 20 + 20 = 100, idle = 50
+
         let load = try #require(CPUMath.load(from: a, to: b))
         #expect(abs(load - 100.0 / 150.0) < 1e-9)
     }
@@ -18,7 +18,7 @@ import Testing
 
     @Test func counterOverflowIsHandled() throws {
         let a = CPUTicks(user: UInt32.max - 10, system: 0, idle: UInt32.max - 10, nice: 0)
-        let b = CPUTicks(user: 9, system: 0, idle: 9, nice: 0)  // both advanced by 20
+        let b = CPUTicks(user: 9, system: 0, idle: 9, nice: 0)
         let load = try #require(CPUMath.load(from: a, to: b))
         #expect(abs(load - 0.5) < 1e-9)
     }
@@ -36,8 +36,8 @@ import Testing
         #expect(tracker.update(t0) == nil)
         let load = tracker.update(t1)
         #expect(load == 0.5)
-        #expect(tracker.update(t1) == nil)  // no ticks elapsed
+        #expect(tracker.update(t1) == nil)
         tracker.reset()
-        #expect(tracker.update(t1) == nil)  // first sample after reset is a baseline only
+        #expect(tracker.update(t1) == nil)
     }
 }

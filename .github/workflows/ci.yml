@@ -2,11 +2,10 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 env:
-  # macos-latest currently points at macos-26 (arm64). Pinned explicitly, so that an image migration
-  # cannot silently change the compiler. Versions come from actions/runner-images (macos-26-arm64-Readme.md).
   XCODE_VERSION: "26.6"
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -34,6 +33,9 @@ jobs:
           xcodegen generate
           git diff --exit-code -- Zoomies.xcodeproj \
             || { echo "::error::Zoomies.xcodeproj is out of date. Run 'xcodegen generate' and commit."; exit 1; }
+
+      - name: No comments in Swift sources
+        run: scripts/check-no-comments.sh
 
       - name: Lint (swift format)
         run: swift format lint --strict --recursive Packages/ZoomiesCore/Sources Packages/ZoomiesCore/Tests Packages/ZoomiesCore/Package.swift Zoomies scripts/*.swift

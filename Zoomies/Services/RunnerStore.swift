@@ -22,7 +22,6 @@ struct RunnerEntry: Sendable, Equatable, Identifiable {
         return nil
     }
 
-    /// Menu title in the best available language.
     func displayName(languages: [String]) -> String {
         descriptor?.name.resolve(languages: languages) ?? folderName
     }
@@ -41,8 +40,6 @@ protocol RunnerProviding: AnyObject, Sendable {
     func start()
 }
 
-/// Finds and validates runner folders: built-in ones in the app bundle and user ones in
-/// `~/Library/Application Support/Zoomies/Runners`. Frames are not decoded here.
 final class RunnerStore: RunnerProviding, @unchecked Sendable {
     let catalogs: AsyncStream<RunnerCatalog>
     private let continuation: AsyncStream<RunnerCatalog>.Continuation
@@ -70,7 +67,6 @@ final class RunnerStore: RunnerProviding, @unchecked Sendable {
         let user = Self.scan(root: paths.userRunners, origin: .user, containedIn: paths.root)
         found += user
 
-        // A valid user runner replaces a built-in one with the same id.
         var ready: [String: RunnerEntry] = [:]
         var invalid: [RunnerEntry] = []
         for entry in found {
@@ -134,7 +130,7 @@ final class RunnerStore: RunnerProviding, @unchecked Sendable {
         for file in files {
             let url = directory.appending(path: file, directoryHint: .notDirectory)
             if file == "manifest.json" {
-                // An unreadable manifest (e.g. a symlink out of the root) is treated as invalid JSON.
+
                 manifest =
                     reader.readPrefix(at: url, limit: RunnerValidator.manifestSizeLimit + 1) ?? Data()
             } else if file.lowercased().hasSuffix(".png") {
@@ -147,19 +143,18 @@ final class RunnerStore: RunnerProviding, @unchecked Sendable {
     }
 }
 
-/// A decoded runner, ready for the animation loop. Decoded once when the runner is selected.
 struct LoadedRunner {
     var id: String
     var frames: [CGImage]
-    /// Template frames are tinted by the app to match the menu bar.
+
     var isTemplate: Bool
-    /// Width of one frame in points.
+
     var width: CGFloat
     var speedFactor: Double
 }
 
 enum RunnerImageLoader {
-    /// Decodes all frames eagerly so that animation ticks never touch the disk or the decoder.
+
     @MainActor
     static func load(_ entry: RunnerEntry) -> LoadedRunner? {
         guard let descriptor = entry.descriptor else { return nil }
