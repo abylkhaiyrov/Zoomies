@@ -65,7 +65,8 @@ final class PanelSectionView: NSView {
     static let width: CGFloat = 350
     private static let inset: CGFloat = 14
     private static let textX: CGFloat = 40
-    private static let headerHeight: CGFloat = 18
+    private static let headerHeight: CGFloat = 22
+    private static let buttonHeight: CGFloat = 22
     private static let rowHeight: CGFloat = 15
     private static let barHeight: CGFloat = 5
     private static let historyHeight: CGFloat = 24
@@ -75,7 +76,9 @@ final class PanelSectionView: NSView {
     private let icon = NSImageView()
     private let titleLabel = PanelSectionView.makeLabel(.systemFont(ofSize: 13, weight: .semibold))
     private let valueLabel = PanelSectionView.makeLabel(
-        .monospacedDigitSystemFont(ofSize: 13, weight: .medium), alignment: .right)
+        .monospacedDigitSystemFont(ofSize: 17, weight: .semibold), alignment: .right)
+    private let actionButton: NSButton?
+    var onButton: (() -> Void)?
     private let barView: UsageBarView?
     private let historyView: SparklineView?
     private let rowLabels: [NSTextField]
@@ -90,6 +93,7 @@ final class PanelSectionView: NSView {
         self.actionable = actionable
         barView = content.bar == nil ? nil : UsageBarView()
         historyView = content.history == nil ? nil : SparklineView()
+        actionButton = content.buttonTitle == nil ? nil : NSButton(title: "", target: nil, action: nil)
         rowLabels = content.rows.map { _ in PanelSectionView.makeLabel(.systemFont(ofSize: 11)) }
         rowValues = content.rows.map { _ in
             PanelSectionView.makeLabel(.monospacedDigitSystemFont(ofSize: 11, weight: .regular), alignment: .right)
@@ -104,6 +108,13 @@ final class PanelSectionView: NSView {
         if let barView { addSubview(barView) }
         if let historyView { addSubview(historyView) }
         for field in rowLabels + rowValues { addSubview(field) }
+        if let actionButton {
+            actionButton.bezelStyle = .rounded
+            actionButton.controlSize = .small
+            actionButton.target = self
+            actionButton.action = #selector(buttonPressed)
+            addSubview(actionButton)
+        }
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         apply(content)
@@ -117,6 +128,7 @@ final class PanelSectionView: NSView {
         if content.bar != nil { height += gap - 1 + barHeight }
         if content.history != nil { height += gap + historyHeight }
         if !content.rows.isEmpty { height += gap + CGFloat(content.rows.count) * rowHeight }
+        if content.buttonTitle != nil { height += gap + buttonHeight }
         return height
     }
 
@@ -133,6 +145,7 @@ final class PanelSectionView: NSView {
 
     func update(_ newContent: PanelContent) {
         guard newContent.rows.count == content.rows.count, (newContent.bar == nil) == (content.bar == nil),
+            (newContent.buttonTitle == nil) == (content.buttonTitle == nil),
             (newContent.history == nil) == (content.history == nil), newContent != content
         else { return }
         content = newContent
@@ -144,6 +157,7 @@ final class PanelSectionView: NSView {
         icon.image = image?.withSymbolConfiguration(.init(pointSize: 14, weight: .regular))
         titleLabel.stringValue = content.title
         valueLabel.stringValue = content.value
+        actionButton?.title = content.buttonTitle ?? ""
         barView?.bar = content.bar
         historyView?.points = content.history ?? []
         for (index, row) in content.rows.enumerated() {
@@ -196,10 +210,10 @@ final class PanelSectionView: NSView {
         super.layout()
         let textWidth = bounds.width - Self.textX - Self.inset
         var y = Self.padding
-        icon.frame = NSRect(x: Self.inset, y: y + 1, width: 22, height: 18)
-        let valueWidth = min(max(valueLabel.intrinsicContentSize.width + 4, 40), textWidth * 0.5)
-        valueLabel.frame = NSRect(x: bounds.width - Self.inset - valueWidth, y: y + 1, width: valueWidth, height: 17)
-        titleLabel.frame = NSRect(x: Self.textX, y: y + 1, width: textWidth - valueWidth - 4, height: 17)
+        icon.frame = NSRect(x: Self.inset, y: y + 2, width: 22, height: 18)
+        let valueWidth = min(max(valueLabel.intrinsicContentSize.width + 4, 40), textWidth * 0.6)
+        valueLabel.frame = NSRect(x: bounds.width - Self.inset - valueWidth, y: y, width: valueWidth, height: 21)
+        titleLabel.frame = NSRect(x: Self.textX, y: y + 3, width: textWidth - valueWidth - 4, height: 17)
         y += Self.headerHeight
         if let barView {
             y += Self.gap - 1
@@ -221,5 +235,12 @@ final class PanelSectionView: NSView {
                 x: Self.textX + labelColumn, y: y, width: textWidth - labelColumn, height: Self.rowHeight)
             y += Self.rowHeight
         }
+        if let actionButton {
+            y += Self.gap
+            let size = actionButton.fittingSize
+            actionButton.frame = NSRect(x: Self.textX, y: y, width: size.width, height: Self.buttonHeight)
+        }
     }
+
+    @objc private func buttonPressed() { onButton?() }
 }

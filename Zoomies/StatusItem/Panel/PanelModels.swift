@@ -13,6 +13,14 @@ enum PanelTint: Equatable {
         }
     }
 
+    init(_ pressure: MemoryPressure) {
+        switch pressure {
+        case .normal: self = .accent
+        case .warning: self = .warning
+        case .critical: self = .critical
+        }
+    }
+
     init(_ level: UsageLevel) {
         switch level {
         case .normal: self = .accent
@@ -41,6 +49,7 @@ struct PanelContent: Equatable {
     var bar: PanelBar?
     var rows: [PanelRow]
     var history: [LoadHistory.Point]?
+    var buttonTitle: String?
 }
 
 struct BatteryPanel: Equatable {

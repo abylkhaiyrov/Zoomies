@@ -46,7 +46,7 @@ enum PanelContentBuilder {
         }
         return PanelContent(
             symbol: "memorychip", title: String(localized: "Memory"), value: percent(memory.fraction),
-            bar: PanelBar(fraction: memory.fraction, tint: PanelTint(UsageLevel.forUsage(memory.fraction))),
+            bar: PanelBar(fraction: memory.fraction, tint: PanelTint(memory.pressure)),
             rows: [
                 PanelRow(label: String(localized: "Memory pressure"), value: pressure),
                 PanelRow(label: String(localized: "App memory"), value: memoryBytes(memory.app)),
@@ -159,11 +159,13 @@ enum PanelContentBuilder {
                 label: metric.title, value: stale ? String(localized: "\(value) (stale)") : value,
                 indicator: stale ? nil : tint, dimmed: stale)
         }
+        var buttonTitle: String?
         if rows.isEmpty {
-            rows = [PanelRow(label: String(localized: "No custom metrics"), value: "", dimmed: true)]
+            rows = [PanelRow(label: String(localized: "No custom metrics yet"), value: "", dimmed: true)]
+            buttonTitle = String(localized: "How to add a metric")
         }
         return PanelContent(
             symbol: "chart.bar.xaxis", title: String(localized: "My Metrics"), value: "", bar: nil, rows: rows,
-            history: nil)
+            history: nil, buttonTitle: buttonTitle)
     }
 }

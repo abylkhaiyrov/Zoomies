@@ -101,7 +101,7 @@ final class DemoCustomMetricsStore: CustomMetricsProviding {
     }
 
     func start() {
-        continuation.yield(DemoData.metrics)
+        continuation.yield(CommandLine.arguments.contains("--no-metrics") ? .empty : DemoData.metrics)
     }
 }
 #endif

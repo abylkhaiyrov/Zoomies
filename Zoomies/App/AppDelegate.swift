@@ -232,6 +232,13 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
 
     func openZoomiesFolder() { NSWorkspace.shared.open(paths.root) }
 
+    func showMetricsHelp() {
+        NSWorkspace.shared.open(paths.metrics)
+        if let url = URL(string: "https://github.com/abylkhaiyrov/Zoomies/blob/main/docs/metrics-format.md") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     func openActivityMonitor() {
         NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
     }

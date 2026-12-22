@@ -7,6 +7,7 @@ protocol StatusItemActions: AnyObject {
     func selectSource(_ source: SpeedSourceKind)
     func setShowPercent(_ show: Bool)
     func openZoomiesFolder()
+    func showMetricsHelp()
     func openActivityMonitor()
     func openSettings()
     func toggleLaunchAtLogin()

@@ -55,6 +55,10 @@ final class MenuController: NSObject, NSMenuDelegate {
         batteryView = PanelContentBuilder.battery(snapshot).map { addSection($0, #selector(openActivityMonitor)) }
         networkView = PanelContentBuilder.network(snapshot).map { addSection($0, #selector(openActivityMonitor)) }
         metricsView = addSection(PanelContentBuilder.metrics(data.customMetrics, now: Date()), #selector(openFolder))
+        metricsView?.onButton = { [weak self] in
+            self?.menu.cancelTracking()
+            self?.actions.showMetricsHelp()
+        }
         addMetricErrors()
         menu.addItem(.separator())
         addActions()
