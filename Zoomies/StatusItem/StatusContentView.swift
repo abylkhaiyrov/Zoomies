@@ -18,7 +18,6 @@ final class StatusContentView: NSView {
     private var shownFrame = RunnerFrame.run(0)
     private var tint: CGColor = NSColor.white.cgColor
     private var iconWidth: CGFloat = 0
-    private var isTemplate = true
     private var showsText = true
 
     override init(frame: NSRect) {

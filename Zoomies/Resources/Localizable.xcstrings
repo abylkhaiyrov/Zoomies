@@ -490,35 +490,6 @@
         }
       }
     },
-    "Could not change Launch at Login": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not change Launch at Login"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo cambiar el inicio automático"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось изменить автозапуск"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法更改登录时启动"
-          }
-        }
-      }
-    },
     "Critical": {
       "extractionState": "manual",
       "localizations": {
@@ -602,35 +573,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "放电中"
-          }
-        }
-      }
-    },
-    "Download": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descarga"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Загрузка"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下载"
           }
         }
       }
@@ -747,35 +689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "帧“%@”的文件名中没有数字"
-          }
-        }
-      }
-    },
-    "Frames total more than 50 KB": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frames total more than 50 KB"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los fotogramas suman más de 50 KB"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кадры занимают больше 50 КБ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所有帧合计超过 50 KB"
           }
         }
       }
@@ -1012,35 +925,6 @@
         }
       }
     },
-    "Local IP": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local IP"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IP local"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Локальный IP"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本地 IP"
-          }
-        }
-      }
-    },
     "Maximum capacity": {
       "extractionState": "manual",
       "localizations": {
@@ -1240,35 +1124,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "网络"
-          }
-        }
-      }
-    },
-    "No custom metrics": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No custom metrics"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin métricas personalizadas"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет своих метрик"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有自定义指标"
           }
         }
       }
@@ -2922,6 +2777,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "速度来源已重置为 CPU：该指标已被删除"
+          }
+        }
+      }
+    },
+    "Frames total more than 100 KB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames total more than 100 KB"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los fotogramas suman más de 100 KB"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кадры занимают больше 100 КБ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有帧合计超过 100 KB"
           }
         }
       }

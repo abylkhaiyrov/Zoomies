@@ -54,7 +54,6 @@ private func issues(_ input: RunnerFolderInput) -> [RunnerIssue] {
         #expect(runner.id == "my-horse")
         #expect(runner.template == false)
         #expect(runner.speedFactor == 1.5)
-        #expect(runner.author == "Claude")
         #expect(runner.name.resolve(languages: ["ru"]) == "Лошадь")
     }
 

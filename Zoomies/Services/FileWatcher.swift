@@ -48,10 +48,4 @@ final class FileWatcher: @unchecked Sendable {
         pending = item
         queue.asyncAfter(deadline: .now() + debounce, execute: item)
     }
-
-    func stop() {
-        pending?.cancel()
-        for source in sources.values { source.cancel() }
-        sources.removeAll()
-    }
 }

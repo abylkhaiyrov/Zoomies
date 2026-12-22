@@ -149,7 +149,6 @@ struct RunnerImages {
 }
 
 struct LoadedRunner {
-    var id: String
     var isTemplate: Bool
     var width: CGFloat
     var speedFactor: Double
@@ -195,7 +194,7 @@ enum RunnerImageLoader {
             oneX = RunnerImages(run: run1x, idle: idle1x)
         }
         return LoadedRunner(
-            id: entry.id, isTemplate: descriptor.template, width: CGFloat(width1x), speedFactor: descriptor.speedFactor,
+            isTemplate: descriptor.template, width: CGFloat(width1x), speedFactor: descriptor.speedFactor,
             twoX: RunnerImages(run: run, idle: idle), oneX: oneX)
     }
 }

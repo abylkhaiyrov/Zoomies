@@ -70,10 +70,6 @@ final class SettingsStore {
         return id
     }
 
-    func removeObserver(_ id: UUID) {
-        observers[id] = nil
-    }
-
     private func persist() {
         defaults.set(AppSettings.currentVersion, forKey: Key.version)
         defaults.set(settings.runnerID, forKey: Key.runner)

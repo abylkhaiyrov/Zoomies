@@ -119,7 +119,6 @@ public struct RunnerDescriptor: Sendable, Equatable {
     public var name: LocalizedName
     public var template: Bool
     public var speedFactor: Double
-    public var author: String?
 
     public var frameFiles: [String]
     public var idleFiles: [String]
@@ -262,7 +261,6 @@ public enum RunnerValidator {
                 name: manifest.name ?? .plain(input.folderName),
                 template: manifest.template,
                 speedFactor: manifest.speedFactor,
-                author: manifest.author,
                 frameFiles: groups.run.map(\.frame.name),
                 idleFiles: groups.idle.map(\.frame.name),
                 frameFiles1x: groups.run1x.map(\.frame.name),

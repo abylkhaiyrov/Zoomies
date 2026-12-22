@@ -12,7 +12,7 @@ enum Localized {
         case .frameName(let name): String(localized: "Frame “\(name)” has no number in its name")
         case .duplicateFrameNumber(let number): String(localized: "Two frames share the number \(number)")
         case .frameTooLarge(let name): String(localized: "“\(name)” is larger than 64 KB")
-        case .totalTooLarge: String(localized: "Frames total more than 50 KB")
+        case .totalTooLarge: String(localized: "Frames total more than 100 KB")
         case .notPNG(let name): String(localized: "“\(name)” is not a PNG")
         case .badHeight(let file, let height):
             height == RunnerLimits.frameHeight1x || file.lowercased().hasSuffix("@1x.png")
