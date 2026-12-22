@@ -5,106 +5,44 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-lightgrey.svg)](#requirements)
 
-A tiny menu bar runner for macOS: the harder your Mac works, the faster the cat runs. [Русская версия](README.ru.md)
+A pixel runner in your Mac's menu bar: the harder your Mac works, the faster it runs. [Русская версия](README.ru.md)
 
 ![A cat running in the menu bar, speeding up from 5% to 100% load and back](docs/images/zoomies-running.gif)
 
 ## Features
 
-- **Runners.** A cat, a dog and a horse, drawn for this project. The animation speed follows the CPU load, memory use
-  or a metric of your own.
-- **Metrics.** Click the runner for a panel with Processor (and a 60-second graph), Memory, Storage, Battery, Network
-  and your own metrics. It refreshes once a second while open and costs nothing while closed.
-- **Your own metrics.** Any script can write a small JSON file; Zoomies shows it and can even run the runner by it.
-- **Your own runners.** Drop a folder of PNG frames into a folder and it appears in the menu without a restart.
-- **Four languages.** English, Russian, Spanish and Simplified Chinese.
-- **Auto-pause.** The animation stops during sleep, display sleep and while the screen is locked, and slows down in
-  Low Power Mode.
+- **Three runners** (cat, dog, horse), drawn on a pixel grid after Muybridge's photographs. Each has its own tempo.
+- **Honest speed.** The tempo follows the load on a perception curve and eases in and out; below 2 % the runner sits.
+- **A panel** with Processor (and a 60-second graph), Memory, Storage, Battery and Network, refreshed once a second only
+  while it is open.
+- **Your own metrics** from small JSON files, and your own runners from folders of PNG frames, picked up without a restart.
+- **Four languages:** English, Russian, Spanish, Simplified Chinese.
+- **Auto-pause** during sleep and while the screen is locked.
 
-## Screenshots
-
-|                    Light                    |                    Dark                    |
-| :-----------------------------------------: | :----------------------------------------: |
-| ![Menu, light](docs/images/menu-en-light.png) | ![Menu, dark](docs/images/menu-en-dark.png) |
-
-The three built-in runners in the menu bar (light and dark menu bars):
-
-![Cat, dog and horse on a light menu bar](docs/images/menubar-runners-light.png)
-![Cat, dog and horse on a dark menu bar](docs/images/menubar-runners-dark.png)
-
-The screenshots are produced by the debug-only demo mode with made-up numbers (see [Build from source](#build-from-source)).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-en-dark.png">
+  <img alt="The Zoomies panel" src="docs/images/menu-en-light.png" width="380">
+</picture>
 
 ## Install
 
 1. Download `Zoomies-vX.Y.Z.zip` from [Releases](https://github.com/abylkhaiyrov/Zoomies/releases) and unzip it.
 2. Move `Zoomies.app` to `/Applications`.
-3. Open it. Zoomies is not notarized, so macOS warns about an unknown developer on the first launch. Right-click the
-   app and choose **Open**, or remove the quarantine flag:
+3. Open it. Zoomies is not notarized, so right-click the app and choose **Open**, or run
+   `xattr -dr com.apple.quarantine /Applications/Zoomies.app` (on macOS 15 and newer you can also use **System Settings →
+   Privacy & Security → Open Anyway**).
 
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/Zoomies.app
-   ```
+Requires macOS 14 or newer, Apple Silicon or Intel. The SHA-256 of each zip is in its release notes.
 
-   On macOS 15 and newer the right-click shortcut may be missing; use **System Settings → Privacy & Security → Open
-   Anyway** or the command above.
+## Your own runners and metrics
 
-The SHA-256 of every zip is in its release notes.
+A runner is a folder of 36 px PNG frames (plus optional idle and @1x frames) in
+`~/Library/Application Support/Zoomies/Runners/`. A metric is a JSON file in
+`~/Library/Application Support/Zoomies/Metrics/`. Zoomies only reads these files and never runs scripts. Formats:
+[runners](docs/runner-format.md), [metrics](docs/metrics-format.md) and its [schema](schemas/metrics.schema.json).
 
-## Requirements
-
-macOS 14 Sonoma or newer, Apple Silicon or Intel (the app is a universal binary).
-
-## Custom runners
-
-A runner is a folder with PNG frames (36 px tall, transparent background, 2 to 32 frames) and an optional
-`manifest.json`:
-
-```
-~/Library/Application Support/Zoomies/Runners/fox/
-  manifest.json
-  frame_0.png  frame_1.png  …  frame_N.png
-```
-
-```json
-{
-  "id": "fox",
-  "name": { "en": "Fox", "ru": "Лиса", "es": "Zorro", "zh-Hans": "狐狸" },
-  "template": true,
-  "speedFactor": 1.0,
-  "author": "you"
-}
-```
-
-`template: true` lets the system recolour black frames for light and dark menu bars. Full format and limits:
-[docs/runner-format.md](docs/runner-format.md).
-
-## Custom metrics
-
-A script writes a JSON file into `~/Library/Application Support/Zoomies/Metrics/`; Zoomies watches the folder and only
-reads the files (it never runs scripts). The schema is [schemas/metrics.schema.json](schemas/metrics.schema.json):
-
-```json
-{
-  "schemaVersion": 1,
-  "metrics": [
-    {
-      "id": "build-queue",
-      "title": "Build queue",
-      "value": 4,
-      "max": 10,
-      "unit": "jobs",
-      "level": "normal",
-      "updatedAt": "2026-12-21T12:00:00+05:00",
-      "ttl": 600
-    }
-  ]
-}
-```
-
-`id` and `title` are required; `max` lets the metric drive the runner (load = `value / max`); `level` is `normal`,
-`warning` or `critical`; a metric older than `ttl` seconds is shown greyed out.
-
-An example script that reports disk usage, run every minute by launchd (`~/bin/zoomies-disk.sh`):
+A script that reports disk usage (`docs/examples/disk-metric.sh`); run it once to see the metric in the panel, or let
+launchd run it every minute with [this plist](docs/examples/com.example.zoomies-disk.plist):
 
 ```sh
 #!/bin/bash
@@ -112,66 +50,43 @@ set -euo pipefail
 DIR="$HOME/Library/Application Support/Zoomies/Metrics"
 mkdir -p "$DIR"
 used=$(df -k / | awk 'NR == 2 { gsub("%", "", $5); print $5 }')
+now=$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/([+-][0-9]{2})([0-9]{2})$/\1:\2/')
 tmp="$DIR/.disk.tmp"
-printf '{"schemaVersion":1,"metrics":[{"id":"disk-used","title":"Disk used","value":%s,"max":100,"unit":"%%","ttl":300}]}\n' "$used" > "$tmp"
+printf '{"schemaVersion":1,"metrics":[{"id":"disk-used","title":"Disk used","value":%s,"max":100,"unit":"%%","updatedAt":"%s","ttl":300}]}\n' "$used" "$now" > "$tmp"
 mv "$tmp" "$DIR/disk.json"
 ```
 
-`~/Library/LaunchAgents/com.example.zoomies-disk.plist`:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>com.example.zoomies-disk</string>
-  <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>/Users/YOU/bin/zoomies-disk.sh</string></array>
-  <key>StartInterval</key><integer>60</integer>
-  <key>RunAtLoad</key><true/>
-</dict>
-</plist>
-```
-
-```sh
-chmod +x ~/bin/zoomies-disk.sh
-launchctl load ~/Library/LaunchAgents/com.example.zoomies-disk.plist
-```
-
-More (levels, stale metrics, safe writes): [docs/metrics-format.md](docs/metrics-format.md).
-
 ## Privacy
 
-Zoomies makes no network connections and has no telemetry or analytics. Everything it shows is read locally: system
-counters (CPU, memory, disk, battery, network interface byte counters) and the files in its own folder. Nothing leaves
-your Mac. The code is small enough to check this yourself.
+Zoomies reads system counters (CPU, memory, disk, battery, network byte counters) and the files in its own folder. It
+has no telemetry and makes no network connections, with one optional exception: **Show External IP** in Settings, off
+by default. When you turn it on and open the panel, Zoomies sends one HTTPS request to `api.ipify.org` (at most every 5
+minutes, 3-second timeout) and shows the address it returns. That service can see your external IP address, as every
+website you visit does, and only while this setting is on. Nothing else leaves your Mac.
 
 ## Performance
 
-Measured on an Apple M2 Pro, macOS 26, Release build, with `proc_pid_rusage`:
+Release build on an Apple M2 Pro, macOS 26, measured with `proc_pid_rusage`:
 
-| Metric                                      | Result                          | Target     |
-| ------------------------------------------- | ------------------------------- | ---------- |
-| CPU, idle system                            | 0.20–0.30 %                     | ≤ 0.3 %    |
-| CPU, system under load (runner at full speed) | 0.6 %                         | ≤ 1 %      |
-| Wake-ups, idle                              | 6.4–7.0 per second              | ≤ 8        |
-| Wake-ups, screen locked (paused)            | 0.1 per second                  | —          |
-| Memory footprint                            | 12.5 MB                         | ≤ 25 MB    |
-| Memory growth over 1 hour                   | +0.06 MB (12.53 → 12.59)                  | ≤ 2 MB/24 h |
-| Leaks reported by `leaks`                   | 0 of its own; 3 system XPC cycles (14 KB), not growing                      | 0 from Zoomies |
-| App size / universal binary / zip           | 1.25 MB / 1.11 MB / 0.55 MB     | ≤ 5 MB     |
+| Metric | Result |
+| ------ | ------ |
+| CPU, quiet system | 0.22 % |
+| CPU, system under heavy load | 0.24 % |
+| Wake-ups, quiet system / under load | 5.4 / 16.5 per second |
+| Memory footprint | 12.3 MB |
+| App / universal binary / zip | 1.35 MB / 1.20 MB / 0.61 MB |
 
 ## Known limitations
 
-- **Several displays.** The menu bar can be light on one display and dark on another when the wallpapers differ.
-  Zoomies picks the icon colour from the menu bar appearance the system reports for its status item, so on the other
-  display the icon may have lower contrast.
-- **Not notarized.** See [Install](#install) for the first launch.
-- **`leaks` reports system objects.** On macOS 26 `leaks` lists about 290 small leaks (14 KB, constant over time) in the system's own `com.apple.linkd.autoShortcut` XPC connections created by AppKit; none come from Zoomies code.
+- On several displays the menu bar can be light on one and dark on another; the icon colour follows the menu bar the
+  system reports for it, so contrast on the other display may be lower.
+- `leaks` lists about 290 small leaks (14 KB, constant) in the system's own `com.apple.linkd.autoShortcut` XPC
+  connections that AppKit creates; none come from Zoomies code.
 
 ## Build from source
 
-Requires Xcode 26.6 or newer (the version CI uses; the deployment target is macOS 14).
+Requires Xcode 26.6 or newer. The project is generated from [`project.yml`](project.yml) with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`, then `xcodegen generate`).
 
 ```sh
 git clone https://github.com/abylkhaiyrov/Zoomies.git
@@ -181,23 +96,10 @@ xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Release \
 open build/Build/Products/Release/Zoomies.app
 ```
 
-`Zoomies.xcodeproj` is generated from [`project.yml`](project.yml) with [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-Edit `project.yml`, never the `.pbxproj` by hand, and regenerate (CI fails if the project is out of sync):
-
-```sh
-brew install xcodegen     # CI pins 2.49.1: scripts/install-xcodegen.sh
-xcodegen generate
-```
-
-Tests for the logic layer: `cd Packages/ZoomiesCore && swift test`.
-
-Debug builds understand `--demo`: made-up metric values, IP `192.168.1.10` and an example custom metric, with the
-real preferences and files untouched. `scripts/demo-images.sh` uses it to regenerate `docs/images/`. The demo code is
-compiled out of Release builds, and CI checks that.
-
-Logs are in Console.app under the subsystem `com.abylkhaiyrov.zoomies`. Auto-pause appears in the `engine` category as
-`paused: screenLocked` (or `systemSleep`, `displaySleep`) and `resumed`.
+Tests: `cd Packages/ZoomiesCore && swift test`. Debug builds accept `--demo` (made-up values, nothing real is read or
+written); `scripts/demo-images.sh` uses it for the pictures in `docs/images/`. The runner art is described in
+[docs/runner-art.md](docs/runner-art.md).
 
 ## License
 
-[MIT](LICENSE). The cat, dog and horse frames are original artwork made for this project.
+[MIT](LICENSE). The runner frames are original pixel drawings based on Eadweard Muybridge's public-domain photographs.

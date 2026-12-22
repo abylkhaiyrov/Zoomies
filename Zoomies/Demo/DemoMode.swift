@@ -27,6 +27,7 @@ enum DemoMode {
         let suite = "com.abylkhaiyrov.zoomies.demo"
         guard let defaults = UserDefaults(suiteName: suite) else { fatalError("demo defaults are unavailable") }
         defaults.removePersistentDomain(forName: suite)
+        if let runner = option("--runner") { defaults.set(runner, forKey: "runnerID") }
         let paths = AppPaths(root: root)
         return AppEnvironment(
             paths: paths, settingsStore: SettingsStore(defaults: defaults), metricsService: DemoMetricsService(),
@@ -92,11 +93,19 @@ enum DemoData {
 
 @MainActor
 final class DemoMetricsService: MetricsProviding {
+    private let launched = ProcessInfo.processInfo.systemUptime
+
     var cpuBreakdown: CPUBreakdown? { DemoData.cpu }
     var cpuHistory: LoadHistory { DemoData.cpuHistory() }
 
     func resetCPUBaseline() {}
-    func sampleCPU() -> Double? { DemoData.cpu.busy }
+
+    func sampleCPU() -> Double? {
+        guard CommandLine.arguments.contains("--ramp") else { return DemoData.cpu.busy }
+        let phase = (ProcessInfo.processInfo.systemUptime - launched).truncatingRemainder(dividingBy: 10) / 10
+        let wave = phase < 0.5 ? phase * 2 : (1 - phase) * 2
+        return 0.05 + 0.95 * wave
+    }
     func sampleMemoryLoad() -> Double? { DemoData.memory.fraction }
 }
 

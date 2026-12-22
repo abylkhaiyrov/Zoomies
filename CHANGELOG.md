@@ -5,6 +5,33 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- Redrawn runners: 8-frame cycles for the cat, dog and horse built from Eadweard Muybridge's photographs, with idle
+  poses and separate @1x frames. Each runner can set its own tempo (`speedFactor`).
+- Tempo follows the load on a perception curve and changes smoothly; below 2 % the runner rests.
+- Network: connection type, a 60-second download graph, an explicit "No connection" state, and an optional external IP
+  (Settings → Show External IP, off by default; one HTTPS request to api.ipify.org at most every 5 minutes while the
+  panel is open).
+- Runner format: optional `idle_N.png` and `@1x` frames; error codes instead of internal names in the log.
+- My Metrics without data shows a hint and a "How to add a metric" button; the panel has larger values and the memory
+  bar follows memory pressure.
+- The speed range in Settings now means cycles per second of an 8-frame runner (defaults 0.5 to 3); the old default
+  values are migrated.
+
+### Changed
+- The gap between the runner and the percentage is 4 pt.
+- A broken runner shows one translated reason.
+- The metric example script writes a fresh `updatedAt`, so it no longer shows as stale.
+
+### Fixed
+- When the metric used as the speed source disappears, the source switches to CPU and the panel says so.
+- Launch at Login is disabled with a hint outside the Applications folder instead of showing an error alert.
+- Changing the language starts the new instance only after the old one has quit.
+- Tempo no longer changes in steps.
+- Removed unused code and strings.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added
@@ -21,5 +48,6 @@ All notable changes to Zoomies are documented here. The format follows
 - No network access and no telemetry: everything is read from the system and from your own files, and stays on the Mac.
 - Built-in runners redrawn as original 10-frame gallop cycles.
 
-[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.1.0
 [1.0.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.0.0
