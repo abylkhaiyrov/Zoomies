@@ -8,11 +8,13 @@ protocol SettingsHost: AnyObject {
     var runnerCatalog: RunnerCatalog { get }
     var customMetrics: MetricsSnapshot { get }
     var launchAtLoginEnabled: Bool { get }
+    var launchAtLoginAvailable: Bool { get }
     var language: AppLanguage { get }
     func selectRunner(id: String)
     func selectSource(_ source: SpeedSourceKind)
     func setShowPercent(_ show: Bool)
     func setSpeedRange(_ range: SpeedRange)
+    func setShowExternalIP(_ show: Bool)
     func setLaunchAtLogin(_ enabled: Bool)
     func setLanguage(_ language: AppLanguage)
 }
@@ -72,6 +74,7 @@ final class SettingsModel {
     private(set) var runners: [Choice] = []
     private(set) var sources: [Choice] = []
     private(set) var launchAtLogin = false
+    private(set) var launchAvailable = true
     private(set) var language: AppLanguage
 
     init(host: any SettingsHost) {
@@ -85,6 +88,7 @@ final class SettingsModel {
         settings = host.settings
         language = host.language
         launchAtLogin = host.launchAtLoginEnabled
+        launchAvailable = host.launchAtLoginAvailable
         runners = host.runnerCatalog.entries.filter { $0.descriptor != nil }.map {
             Choice(id: $0.id, title: Localized.runnerName($0))
         }
@@ -114,6 +118,11 @@ final class SettingsModel {
     var showPercent: Bool {
         get { settings.showPercent }
         set { host.setShowPercent(newValue); refresh() }
+    }
+
+    var showExternalIP: Bool {
+        get { settings.showExternalIP }
+        set { host.setShowExternalIP(newValue); refresh() }
     }
 
     var slowInterval: Double {
@@ -168,7 +177,20 @@ struct SettingsView: View {
                 Button("Reset to Defaults") { model.resetRange() }
             }
             Section {
+                Toggle("Show External IP", isOn: $model.showExternalIP)
+            } footer: {
+                Text(
+                    "Asks one web service for your address while the panel is open, at most every 5 minutes. Off by default."
+                )
+            }
+            Section {
                 Toggle("Launch at Login", isOn: $model.launchesAtLogin)
+                    .disabled(!model.launchAvailable)
+                if !model.launchAvailable {
+                    Text("Move Zoomies to the Applications folder")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Picker("Language", selection: $model.languageChoice) {
                     Text("System").tag(AppLanguage.system)
                     Text(verbatim: "English").tag(AppLanguage.en)

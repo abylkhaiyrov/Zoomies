@@ -27,6 +27,7 @@ enum DemoMode {
         let suite = "com.abylkhaiyrov.zoomies.demo"
         guard let defaults = UserDefaults(suiteName: suite) else { fatalError("demo defaults are unavailable") }
         defaults.removePersistentDomain(forName: suite)
+        if let runner = option("--runner") { defaults.set(runner, forKey: "runnerID") }
         let paths = AppPaths(root: root)
         return AppEnvironment(
             paths: paths, settingsStore: SettingsStore(defaults: defaults), metricsService: DemoMetricsService(),
@@ -38,7 +39,8 @@ enum DemoMode {
             cpu: DemoData.cpu, cpuHistory: DemoData.cpuHistory().points(at: ProcessInfo.processInfo.systemUptime),
             memory: DemoData.memory, storage: DemoData.storage,
             battery: BatteryPanel(info: DemoData.batteryInfo, details: DemoData.batteryDetails),
-            network: DemoData.network)
+            network: CommandLine.arguments.contains("--no-network") ? nil : DemoData.network, externalIP: nil,
+            networkHistory: DemoData.networkHistory())
     }
 }
 
@@ -57,7 +59,7 @@ enum DemoData {
         maximumCapacity: 0.92, cycleCount: 187, temperatureCelsius: 31, externalConnected: false)
 
     static let network = NetworkStats(
-        interface: "en0", displayName: "Wi-Fi", address: "192.168.1.10",
+        interface: "en0", displayName: "Wi-Fi", kind: .wifi, address: "192.168.1.10",
         rate: NetworkRate(download: 1_450_000, upload: 210_000))
 
     static let metrics = MetricsSnapshot(
@@ -68,6 +70,14 @@ enum DemoData {
         ], issues: [])
 
     private static let gibibyte: UInt64 = 1_073_741_824
+
+    static func networkHistory() -> [LoadHistory.Point] {
+        (0..<60).map { second in
+            let phase = Double(second) / 7
+            let burst = second > 40 ? 900_000.0 : 0
+            return LoadHistory.Point(age: Double(59 - second), value: 260_000 + 340_000 * abs(sin(phase)) + burst)
+        }
+    }
 
     static func cpuHistory() -> LoadHistory {
         var history = LoadHistory()
@@ -83,11 +93,19 @@ enum DemoData {
 
 @MainActor
 final class DemoMetricsService: MetricsProviding {
+    private let launched = ProcessInfo.processInfo.systemUptime
+
     var cpuBreakdown: CPUBreakdown? { DemoData.cpu }
     var cpuHistory: LoadHistory { DemoData.cpuHistory() }
 
     func resetCPUBaseline() {}
-    func sampleCPU() -> Double? { DemoData.cpu.busy }
+
+    func sampleCPU() -> Double? {
+        guard CommandLine.arguments.contains("--ramp") else { return DemoData.cpu.busy }
+        let phase = (ProcessInfo.processInfo.systemUptime - launched).truncatingRemainder(dividingBy: 10) / 10
+        let wave = phase < 0.5 ? phase * 2 : (1 - phase) * 2
+        return 0.05 + 0.95 * wave
+    }
     func sampleMemoryLoad() -> Double? { DemoData.memory.fraction }
 }
 
@@ -101,7 +119,7 @@ final class DemoCustomMetricsStore: CustomMetricsProviding {
     }
 
     func start() {
-        continuation.yield(DemoData.metrics)
+        continuation.yield(CommandLine.arguments.contains("--no-metrics") ? .empty : DemoData.metrics)
     }
 }
 #endif

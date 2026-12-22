@@ -53,8 +53,14 @@ final class MenuController: NSObject, NSMenuDelegate {
         memoryView = addSection(PanelContentBuilder.memory(snapshot), #selector(openActivityMonitor))
         storageView = addSection(PanelContentBuilder.storage(snapshot), #selector(openActivityMonitor))
         batteryView = PanelContentBuilder.battery(snapshot).map { addSection($0, #selector(openActivityMonitor)) }
-        networkView = PanelContentBuilder.network(snapshot).map { addSection($0, #selector(openActivityMonitor)) }
-        metricsView = addSection(PanelContentBuilder.metrics(data.customMetrics, now: Date()), #selector(openFolder))
+        networkView = addSection(PanelContentBuilder.network(snapshot), #selector(openActivityMonitor))
+        metricsView = addSection(
+            PanelContentBuilder.metrics(data.customMetrics, now: Date(), sourceReset: data.speedSourceWasReset),
+            #selector(openFolder))
+        metricsView?.onButton = { [weak self] in
+            self?.menu.cancelTracking()
+            self?.actions.showMetricsHelp()
+        }
         addMetricErrors()
         menu.addItem(.separator())
         addActions()
@@ -67,13 +73,14 @@ final class MenuController: NSObject, NSMenuDelegate {
         memoryView?.update(PanelContentBuilder.memory(snapshot))
         storageView?.update(PanelContentBuilder.storage(snapshot))
         if let content = PanelContentBuilder.battery(snapshot) { batteryView?.update(content) }
-        if let content = PanelContentBuilder.network(snapshot) { networkView?.update(content) }
+        networkView?.update(PanelContentBuilder.network(snapshot))
         refreshMetrics()
     }
 
     func refreshMetrics() {
         guard isOpen else { return }
-        metricsView?.update(PanelContentBuilder.metrics(data.customMetrics, now: Date()))
+        metricsView?.update(
+            PanelContentBuilder.metrics(data.customMetrics, now: Date(), sourceReset: data.speedSourceWasReset))
     }
 
     private func addSection(_ content: PanelContent, _ action: Selector) -> PanelSectionView {
@@ -112,7 +119,15 @@ final class MenuController: NSObject, NSMenuDelegate {
         menu.addItem(item(String(localized: "Open Activity Monitor"), #selector(openActivityMonitor)))
         let login = item(String(localized: "Launch at Login"), #selector(toggleLogin))
         login.state = data.launchAtLoginEnabled ? .on : .off
+        login.isEnabled = data.launchAtLoginAvailable
         menu.addItem(login)
+        if !data.launchAtLoginAvailable {
+            let hint = NSMenuItem(
+                title: String(localized: "Move Zoomies to the Applications folder"), action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            hint.indentationLevel = 1
+            menu.addItem(hint)
+        }
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "About Zoomies"), #selector(about)))
         menu.addItem(item(String(localized: "Report a Problem"), #selector(reportProblem)))
@@ -130,7 +145,7 @@ final class MenuController: NSObject, NSMenuDelegate {
             if case .invalid(let issues) = entry.status {
                 runnerItem.action = nil
                 runnerItem.isEnabled = false
-                runnerItem.toolTip = issues.map(Localized.reason(for:)).joined(separator: "\n")
+                runnerItem.toolTip = Localized.reason(for: issues)
             } else if entry.id == data.settings.runnerID {
                 runnerItem.state = .on
             }

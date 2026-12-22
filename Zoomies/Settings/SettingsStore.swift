@@ -12,6 +12,7 @@ final class SettingsStore {
         static let runner = "runnerID"
         static let source = "speedSource"
         static let showPercent = "showPercent"
+        static let externalIP = "showExternalIP"
         static let slow = "slowInterval"
         static let fast = "fastInterval"
         static let language = "language"
@@ -24,12 +25,16 @@ final class SettingsStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let intervals = SettingsMigration.intervals(
+            storedVersion: defaults.integer(forKey: Key.version), slow: defaults.object(forKey: Key.slow) as? Double,
+            fast: defaults.object(forKey: Key.fast) as? Double)
         settings = AppSettings(
             runnerID: defaults.string(forKey: Key.runner),
             speedSource: defaults.string(forKey: Key.source),
             showPercent: defaults.object(forKey: Key.showPercent) as? Bool,
-            slowInterval: defaults.object(forKey: Key.slow) as? Double,
-            fastInterval: defaults.object(forKey: Key.fast) as? Double)
+            slowInterval: intervals.slow,
+            fastInterval: intervals.fast,
+            showExternalIP: defaults.object(forKey: Key.externalIP) as? Bool)
         if SettingsMigration.needsMigration(storedVersion: defaults.integer(forKey: Key.version)) {
             Log.settings.info("migrating settings to version \(AppSettings.currentVersion)")
             persist()
@@ -65,15 +70,12 @@ final class SettingsStore {
         return id
     }
 
-    func removeObserver(_ id: UUID) {
-        observers[id] = nil
-    }
-
     private func persist() {
         defaults.set(AppSettings.currentVersion, forKey: Key.version)
         defaults.set(settings.runnerID, forKey: Key.runner)
         defaults.set(settings.speedSource.rawValue, forKey: Key.source)
         defaults.set(settings.showPercent, forKey: Key.showPercent)
+        defaults.set(settings.showExternalIP, forKey: Key.externalIP)
         defaults.set(settings.speedRange.slowInterval, forKey: Key.slow)
         defaults.set(settings.speedRange.fastInterval, forKey: Key.fast)
     }

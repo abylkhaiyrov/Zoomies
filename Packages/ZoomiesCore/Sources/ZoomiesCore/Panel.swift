@@ -4,6 +4,11 @@ public struct LoadHistory: Sendable, Equatable {
     public struct Point: Sendable, Equatable {
         public var age: Double
         public var value: Double
+
+        public init(age: Double, value: Double) {
+            self.age = age
+            self.value = value
+        }
     }
 
     public static let window = 60.0
@@ -143,5 +148,16 @@ public enum BatteryHealth {
     public static func maximumCapacityFraction(current: Int?, design: Int?) -> Double? {
         guard let current, let design, design > 0, current > 0 else { return nil }
         return min(Double(current) / Double(design), 1)
+    }
+}
+
+public enum RateGraph {
+    public static let minimumPeak = 102_400.0
+
+    public static func normalized(_ points: [LoadHistory.Point], minimumPeak: Double = RateGraph.minimumPeak)
+        -> [LoadHistory.Point]
+    {
+        let peak = max(points.map(\.value).max() ?? 0, minimumPeak)
+        return points.map { LoadHistory.Point(age: $0.age, value: max($0.value, 0) / peak) }
     }
 }

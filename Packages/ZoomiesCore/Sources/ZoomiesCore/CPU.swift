@@ -36,17 +36,6 @@ public enum CPUMath {
         let scale = Double(total)
         return CPUBreakdown(user: Double(user) / scale, system: Double(system) / scale, idle: Double(idle) / scale)
     }
-
-    public static func load(from previous: CPUTicks, to current: CPUTicks) -> Double? {
-        let user = UInt64(current.user &- previous.user)
-        let system = UInt64(current.system &- previous.system)
-        let nice = UInt64(current.nice &- previous.nice)
-        let idle = UInt64(current.idle &- previous.idle)
-        let busy = user + system + nice
-        let total = busy + idle
-        guard total > 0 else { return nil }
-        return Double(busy) / Double(total)
-    }
 }
 
 public protocol CPUSampling: Sendable {
@@ -60,12 +49,6 @@ public struct CPULoadTracker: Sendable {
 
     public mutating func reset() {
         baseline = nil
-    }
-
-    public mutating func update(_ ticks: CPUTicks) -> Double? {
-        defer { baseline = ticks }
-        guard let baseline else { return nil }
-        return CPUMath.load(from: baseline, to: ticks)
     }
 
     public mutating func updateBreakdown(_ ticks: CPUTicks) -> CPUBreakdown? {

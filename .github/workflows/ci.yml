@@ -50,6 +50,9 @@ jobs:
       - name: CHANGELOG has the current version
         run: python3 scripts/changelog-section.py "$(grep -m1 MARKETING_VERSION project.yml | awk '{print $2}')" > /dev/null
 
+      - name: Metric example writes a fresh file
+        run: scripts/check-metric-example.sh
+
       - name: Translations complete
         run: python3 scripts/check-translations.py
 

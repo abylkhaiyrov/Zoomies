@@ -58,57 +58,22 @@ reads again on the next event.) Name the temporary file so it does not end in `.
 
 ## Example: launchd job
 
-`~/bin/zoomies-disk-metric.sh` — reports the used share of the system volume:
+[`docs/examples/disk-metric.sh`](examples/disk-metric.sh) reports the used share of the system volume. It writes the
+current time into `updatedAt` on every run, so the metric is fresh (not greyed out) as long as the job keeps running
+within the `ttl`:
 
 ```sh
-#!/bin/bash
-set -euo pipefail
-DIR="$HOME/Library/Application Support/Zoomies/Metrics"
-mkdir -p "$DIR"
-
-used=$(df -k / | awk 'NR == 2 { gsub("%", "", $5); print $5 }')
-level=normal
-[ "$used" -ge 80 ] && level=warning
-[ "$used" -ge 95 ] && level=critical
-
-tmp="$DIR/.disk.tmp"
-cat > "$tmp" <<JSON
-{
-  "schemaVersion": 1,
-  "metrics": [
-    {
-      "id": "disk-used",
-      "title": "Disk used",
-      "value": $used,
-      "max": 100,
-      "unit": "%",
-      "level": "$level",
-      "updatedAt": "$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/([+-][0-9]{2})([0-9]{2})$/\1:\2/')",
-      "ttl": 300
-    }
-  ]
-}
-JSON
-mv "$tmp" "$DIR/disk.json"
+cp docs/examples/disk-metric.sh ~/bin/zoomies-disk.sh
+chmod +x ~/bin/zoomies-disk.sh
+~/bin/zoomies-disk.sh
 ```
 
-`~/Library/LaunchAgents/com.example.zoomies-disk.plist` — runs it every minute:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>com.example.zoomies-disk</string>
-  <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>/Users/YOU/bin/zoomies-disk-metric.sh</string></array>
-  <key>StartInterval</key><integer>60</integer>
-  <key>RunAtLoad</key><true/>
-</dict>
-</plist>
-```
+To run it every minute, put [`com.example.zoomies-disk.plist`](examples/com.example.zoomies-disk.plist) into
+`~/Library/LaunchAgents/` (fix the path inside) and load it:
 
 ```sh
-chmod +x ~/bin/zoomies-disk-metric.sh
 launchctl load ~/Library/LaunchAgents/com.example.zoomies-disk.plist
 ```
+
+The example in the schema section above has a fixed `updatedAt`; it is only an illustration and will show as stale
+after its `ttl` has passed. CI runs `scripts/check-metric-example.sh` to keep the script valid.

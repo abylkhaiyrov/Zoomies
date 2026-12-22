@@ -110,7 +110,7 @@ final class RunnerStore: RunnerProviding, @unchecked Sendable {
                     directory: directory, status: .ready(descriptor))
             case .failure(let failure):
                 Log.runners.error(
-                    "runner \(name, privacy: .public) rejected: \(String(describing: failure.issues), privacy: .public)"
+                    "runner \(name, privacy: .public) rejected: \(failure.primary?.code ?? "unknown", privacy: .public)"
                 )
                 entry = RunnerEntry(
                     id: failure.id, folderName: name, origin: origin, root: containedIn ?? root,
@@ -143,14 +143,17 @@ final class RunnerStore: RunnerProviding, @unchecked Sendable {
     }
 }
 
+struct RunnerImages {
+    var run: [CGImage]
+    var idle: [CGImage]
+}
+
 struct LoadedRunner {
-    var id: String
-    var frames: [CGImage]
-
     var isTemplate: Bool
-
     var width: CGFloat
     var speedFactor: Double
+    var twoX: RunnerImages
+    var oneX: RunnerImages?
 }
 
 enum RunnerImageLoader {
@@ -159,24 +162,39 @@ enum RunnerImageLoader {
     static func load(_ entry: RunnerEntry) -> LoadedRunner? {
         guard let descriptor = entry.descriptor else { return nil }
         let reader = ContainedFileReader(root: entry.root)
-        var frames: [CGImage] = []
-        for file in descriptor.frameFiles {
-            let url = entry.directory.appending(path: file, directoryHint: .notDirectory)
-            guard
-                let data = reader.readPrefix(at: url, limit: RunnerLimits.maxFileBytes + 1),
-                data.count <= RunnerLimits.maxFileBytes,
-                let source = CGImageSourceCreateWithData(data as CFData, nil),
-                let image = CGImageSourceCreateImageAtIndex(
-                    source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
-                image.width == descriptor.frameWidth, image.height == descriptor.frameHeight
-            else {
-                Log.runners.error("cannot decode \(file, privacy: .public) of \(entry.id, privacy: .public)")
-                return nil
+        func decode(_ files: [String], width: Int, height: Int) -> [CGImage]? {
+            var images: [CGImage] = []
+            for file in files {
+                let url = entry.directory.appending(path: file, directoryHint: .notDirectory)
+                guard
+                    let data = reader.readPrefix(at: url, limit: RunnerLimits.maxFileBytes + 1),
+                    data.count <= RunnerLimits.maxFileBytes,
+                    let source = CGImageSourceCreateWithData(data as CFData, nil),
+                    let image = CGImageSourceCreateImageAtIndex(
+                        source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary),
+                    image.width == width, image.height == height
+                else {
+                    Log.runners.error("cannot decode \(file, privacy: .public) of \(entry.id, privacy: .public)")
+                    return nil
+                }
+                images.append(image)
             }
-            frames.append(image)
+            return images
+        }
+        let width = descriptor.frameWidth
+        let width1x = (width + 1) / 2
+        guard let run = decode(descriptor.frameFiles, width: width, height: descriptor.frameHeight),
+            let idle = decode(descriptor.idleFiles, width: width, height: descriptor.frameHeight)
+        else { return nil }
+        var oneX: RunnerImages?
+        if !descriptor.frameFiles1x.isEmpty,
+            let run1x = decode(descriptor.frameFiles1x, width: width1x, height: RunnerLimits.frameHeight1x),
+            let idle1x = decode(descriptor.idleFiles1x, width: width1x, height: RunnerLimits.frameHeight1x)
+        {
+            oneX = RunnerImages(run: run1x, idle: idle1x)
         }
         return LoadedRunner(
-            id: entry.id, frames: frames, isTemplate: descriptor.template, width: CGFloat(descriptor.frameWidth) / 2,
-            speedFactor: descriptor.speedFactor)
+            isTemplate: descriptor.template, width: CGFloat(width1x), speedFactor: descriptor.speedFactor,
+            twoX: RunnerImages(run: run, idle: idle), oneX: oneX)
     }
 }

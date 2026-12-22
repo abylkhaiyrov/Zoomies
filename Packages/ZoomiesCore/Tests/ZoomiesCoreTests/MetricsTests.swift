@@ -139,4 +139,14 @@ private let full = """
         #expect(snapshot.metrics.count == MetricLimits.maxMetrics)
         #expect(snapshot.issues == [MetricsIssue(file: "2.json", error: .tooManyMetrics)])
     }
+
+    @Test func fileErrorCodesAreStableIdentifiers() {
+        let all: [MetricsFileError] = [
+            .tooLarge, .unreadable, .invalidJSON, .unsupportedSchema(2), .invalidField("x"), .tooManyMetrics,
+            .duplicateID("a"),
+        ]
+        let codes = all.map(\.code)
+        #expect(Set(codes).count == all.count)
+        #expect(codes.allSatisfy { !$0.contains("(") && !$0.contains("MetricsFileError") })
+    }
 }

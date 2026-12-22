@@ -1,7 +1,12 @@
 {
   "id": "horse",
-  "name": { "en": "Horse", "ru": "Лошадь", "es": "Caballo", "zh-Hans": "马" },
+  "name": {
+    "en": "Horse",
+    "ru": "Лошадь",
+    "es": "Caballo",
+    "zh-Hans": "马"
+  },
   "template": true,
-  "speedFactor": 1.0,
+  "speedFactor": 0.85,
   "author": "abylkhaiyrov"
 }

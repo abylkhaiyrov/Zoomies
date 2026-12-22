@@ -15,12 +15,30 @@ enum DemoCapture {
             captureMenu(controller, to: directory.appending(path: "\(name).png"))
         case "closeup":
             finish { writePNG(DemoRendering.closeup(), to: directory.appending(path: "\(name).png")) }
+        case "statusitem":
+            reportStatusItem(controller, to: directory.appending(path: "\(name).txt"))
         case "gif":
             finish { writeGIFFrames(to: directory.appending(path: name, directoryHint: .isDirectory)) }
         default:
             FileHandle.standardError.write(Data("unknown capture mode \(mode)\n".utf8))
             exit(2)
         }
+    }
+
+    private static func reportStatusItem(_ controller: StatusItemController, to url: URL) {
+        let hold = Double(DemoMode.option("--hold") ?? "12") ?? 12
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            MainActor.assumeIsolated {
+                guard let window = controller.demoButton?.window, let screen = window.screen ?? NSScreen.main else {
+                    exit(1)
+                }
+                let frame = window.frame
+                let top = max(screen.frame.maxY - frame.maxY, 0)
+                let text = "\(Int(frame.minX)),\(Int(top)),\(Int(frame.width)),\(Int(frame.height))"
+                try? text.write(to: url, atomically: true, encoding: .utf8)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2 + hold) { exit(0) }
     }
 
     private static func finish(_ work: @escaping @MainActor () -> Void) {
@@ -94,7 +112,7 @@ enum DemoRendering {
     }
 
     private static var artRoot: URL {
-        let path = DemoMode.option("--art") ?? FileManager.default.currentDirectoryPath + "/art/runners"
+        let path = DemoMode.option("--art") ?? FileManager.default.currentDirectoryPath + "/Zoomies/Resources/Runners"
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
@@ -111,20 +129,18 @@ enum DemoRendering {
     }
 
     private static func runnerFrame(_ runner: String, index: Int, scale: CGFloat) -> (image: CGImage, width: CGFloat)? {
-        let url = artRoot.appending(path: "\(runner)/frame_\(index).svg")
-        guard let svg = NSImage(contentsOf: url), svg.size.width > 0 else { return nil }
-        let width = svg.size.width / 2
-        let height = svg.size.height / 2
+        let url = artRoot.appending(path: "\(runner)/frame_\(index).png")
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let png = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        let width = CGFloat(png.width) / 2
+        let height = CGFloat(png.height) / 2
         guard
             let raw = bitmap(
                 width: width, height: height, scale: scale,
                 draw: { context in
-                    let graphics = NSGraphicsContext(cgContext: context, flipped: false)
-                    NSGraphicsContext.saveGraphicsState()
-                    NSGraphicsContext.current = graphics
-                    graphics.imageInterpolation = .high
-                    svg.draw(in: NSRect(x: 0, y: 0, width: width, height: height))
-                    NSGraphicsContext.restoreGraphicsState()
+                    context.interpolationQuality = .none
+                    context.draw(png, in: CGRect(x: 0, y: 0, width: width, height: height))
                 })
         else { return nil }
         return (StatusContentView.tinted(raw, with: tint), width)
@@ -161,15 +177,19 @@ enum DemoRendering {
         return padding * 2 + icon.width + gap + textWidth
     }
 
+    private static func segmentWidth(_ runner: String) -> CGFloat {
+        let metrics = textSize()
+        let icon = runnerFrame(runner, index: 0, scale: 1)?.width ?? 26
+        return StatusContentView.padding * 2 + icon + StatusContentView.gap + metrics.digit * 3 + metrics.percent
+    }
+
     static func closeup() -> CGImage? {
         let scale: CGFloat = 6
         let margin: CGFloat = 12
         let spacing: CGFloat = 20
         let segments: [(runner: String, frame: Int, percent: Int)] = [("cat", 2, 18), ("dog", 4, 47), ("horse", 6, 83)]
-        let segmentWidth =
-            StatusContentView.padding * 2 + 26 + StatusContentView.gap + textSize().digit * 3
-            + textSize().percent
-        let width = margin * 2 + CGFloat(segments.count) * segmentWidth + CGFloat(segments.count - 1) * spacing + 12
+        let widths = segments.map { segmentWidth($0.runner) }
+        let width = margin * 2 + widths.reduce(0, +) + CGFloat(segments.count - 1) * spacing
         return bitmap(width: width, height: barHeight + margin * 2, scale: scale) { context in
             context.setFillColor(barColor.cgColor)
             context.addPath(
@@ -179,10 +199,10 @@ enum DemoRendering {
             context.fillPath()
             context.translateBy(x: 0, y: margin)
             var x = margin
-            for segment in segments {
-                let used = drawSegment(
+            for (index, segment) in segments.enumerated() {
+                _ = drawSegment(
                     context, runner: segment.runner, frame: segment.frame, percent: segment.percent, x: x, scale: scale)
-                x += max(used, segmentWidth) + spacing
+                x += widths[index] + spacing
             }
         }
     }
@@ -197,8 +217,7 @@ enum DemoRendering {
         let total = Int((rise * 2 + hold) / step)
         let range = SpeedRange()
         let frameCount = (0..<64).prefix { runnerFrameExists(runner, $0) }.count
-        var index = 0
-        var accumulator = 0.0
+        var playback = RunnerPlayback(mode: .running)
         var frames: [CGImage] = []
         for number in 0..<total {
             let time = Double(number) * step
@@ -211,22 +230,14 @@ enum DemoRendering {
                 progress = 1 - (time - rise - hold) / rise
             }
             let load = 0.05 + 0.95 * (0.5 - 0.5 * cos(Double.pi * min(max(progress, 0), 1)))
-            let interval = max(
-                FrameTiming.targetInterval(load: load, range: range),
-                FrameRateLimits.minimumInterval(load: load, lowPowerMode: false), step)
-            accumulator += step
-            if accumulator >= interval {
-                accumulator -= interval
-                index = (index + 1) % max(frameCount, 1)
-            }
+            playback.advance(by: step, load: load, range: range, speedFactor: 1, hasIdleFrames: false)
+            let index = playback.runFrame(count: frameCount)
             let percent = Int((load * 100).rounded())
             let image = bitmap(width: width, height: 30, scale: scale) { context in
                 context.setFillColor(barColor.cgColor)
                 context.fill(CGRect(x: 0, y: 0, width: width, height: 30))
                 context.translateBy(x: 0, y: 3)
-                let metrics = textSize()
-                let content =
-                    StatusContentView.padding * 2 + 26 + StatusContentView.gap + metrics.digit * 3 + metrics.percent
+                let content = segmentWidth(runner)
                 _ = drawSegment(
                     context, runner: runner, frame: index, percent: percent, x: ((width - content) / 2).rounded(),
                     scale: scale)
@@ -237,7 +248,7 @@ enum DemoRendering {
     }
 
     private static func runnerFrameExists(_ runner: String, _ index: Int) -> Bool {
-        FileManager.default.fileExists(atPath: artRoot.appending(path: "\(runner)/frame_\(index).svg").path)
+        FileManager.default.fileExists(atPath: artRoot.appending(path: "\(runner)/frame_\(index).png").path)
     }
 
     static func framedMenu(_ image: CGImage, scale: CGFloat) -> CGImage? {

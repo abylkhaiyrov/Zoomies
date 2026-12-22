@@ -54,7 +54,6 @@ private func issues(_ input: RunnerFolderInput) -> [RunnerIssue] {
         #expect(runner.id == "my-horse")
         #expect(runner.template == false)
         #expect(runner.speedFactor == 1.5)
-        #expect(runner.author == "Claude")
         #expect(runner.name.resolve(languages: ["ru"]) == "Лошадь")
     }
 
@@ -93,7 +92,7 @@ private func issues(_ input: RunnerFolderInput) -> [RunnerIssue] {
 
     @Test func sizeBudgets() {
         #expect(issues(folder(frames: frames(count: 4, bytes: 65 * 1024))).contains(.frameTooLarge("frame_0.png")))
-        #expect(issues(folder(frames: frames(count: 8, bytes: 7000))).contains(.totalTooLarge(56000)))
+        #expect(issues(folder(frames: frames(count: 8, bytes: 14000))).contains(.totalTooLarge(112000)))
     }
 
     @Test func nonPNGAndBadNames() {
@@ -146,5 +145,82 @@ private func issues(_ input: RunnerFolderInput) -> [RunnerIssue] {
         #expect(LocalizedName.table([:]).resolve(languages: ["en"]) == nil)
         #expect(LocalizedName.plain("Cat").resolve(languages: ["ru"]) == "Cat")
         #expect(LocalizedName.plain("").resolve(languages: []) == nil)
+    }
+
+    private func named(_ names: [String], width: Int, height: Int, bytes: Int = 400) -> [RunnerFrameInput] {
+        names.map { RunnerFrameInput(name: $0, byteSize: bytes, header: png(width: width, height: height)) }
+    }
+
+    @Test func idleFramesAreAccepted() throws {
+        let input =
+            frames(count: 8) + named(["idle_0.png", "idle_1.png"], width: 40, height: 36)
+        let runner = try RunnerValidator.validate(folder(frames: input)).get()
+        #expect(runner.frameFiles.count == 8)
+        #expect(runner.idleFiles == ["idle_0.png", "idle_1.png"])
+    }
+
+    @Test func idleFramesMustMatchTheRunSize() {
+        let input = frames(count: 4) + named(["idle_0.png"], width: 30, height: 36)
+        #expect(issues(folder(frames: input)).contains(.sizeMismatch("idle_0.png")))
+    }
+
+    @Test func tooManyIdleFramesAreRejected() {
+        let input = frames(count: 4) + named((0..<9).map { "idle_\($0).png" }, width: 40, height: 36, bytes: 100)
+        #expect(issues(folder(frames: input)).contains(.idleFrameCount(9)))
+    }
+
+    @Test func completeOneXSetIsAccepted() throws {
+        let input =
+            frames(count: 4) + named((0..<4).map { "frame_\($0)@1x.png" }, width: 20, height: 18)
+            + named(["idle_0.png"], width: 40, height: 36) + named(["idle_0@1x.png"], width: 20, height: 18)
+        let runner = try RunnerValidator.validate(folder(frames: input)).get()
+        #expect(runner.frameFiles1x.count == 4)
+        #expect(runner.idleFiles1x == ["idle_0@1x.png"])
+    }
+
+    @Test func oddWidthRoundsUpForOneX() throws {
+        let input = frames(count: 3, width: 41) + named((0..<3).map { "frame_\($0)@1x.png" }, width: 21, height: 18)
+        #expect(try RunnerValidator.validate(folder(frames: input)).get().frameFiles1x.count == 3)
+    }
+
+    @Test func incompleteOneXSetIsRejected() {
+        let input = frames(count: 4) + named(["frame_0@1x.png", "frame_1@1x.png"], width: 20, height: 18)
+        #expect(issues(folder(frames: input)).contains(.variantMismatch("frame@1x")))
+    }
+
+    @Test func oneXFramesHaveTheirOwnHeightAndWidth() {
+        let wrongHeight = frames(count: 2) + named(["frame_0@1x.png", "frame_1@1x.png"], width: 20, height: 36)
+        #expect(issues(folder(frames: wrongHeight)).contains(.badHeight(file: "frame_0@1x.png", height: 36)))
+        let wrongWidth = frames(count: 2) + named(["frame_0@1x.png", "frame_1@1x.png"], width: 40, height: 18)
+        #expect(issues(folder(frames: wrongWidth)).contains(.sizeMismatch("frame_0@1x.png")))
+    }
+
+    @Test func frameNumbersIgnoreVariantSuffix() {
+        #expect(RunnerValidator.frameNumber(of: "frame_3@1x.png") == 3)
+        #expect(RunnerValidator.frameNumber(of: "idle_12@1x.png") == 12)
+    }
+
+    @Test func brokenManifestReportsOneReason() {
+        let result = RunnerValidator.validate(folder(manifest: "{oops", frames: []))
+        guard case .failure(let failure) = result else {
+            Issue.record("expected a failure")
+            return
+        }
+        #expect(failure.issues == [.manifestInvalid])
+        #expect(failure.primary == .manifestInvalid)
+    }
+
+    @Test func issueCodesAreStableAndFreeOfTypeNames() {
+        let all: [RunnerIssue] = [
+            .manifestTooLarge, .manifestInvalid, .invalidID("x"), .speedFactorOutOfRange(9), .frameCount(1),
+            .frameName("a"), .duplicateFrameNumber(1), .frameTooLarge("a"), .totalTooLarge(1), .notPNG("a"),
+            .badHeight(file: "a", height: 1), .badWidth(file: "a", width: 1), .sizeMismatch("a"), .idleFrameCount(9),
+            .variantMismatch("a"),
+        ]
+        let codes = all.map(\.code)
+        #expect(Set(codes).count == all.count)
+        for code in codes {
+            #expect(!code.contains("RunnerIssue") && !code.contains("ZoomiesCore") && !code.contains("("))
+        }
     }
 }

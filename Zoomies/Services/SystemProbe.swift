@@ -91,9 +91,14 @@ enum BatteryProbe {
     }
 }
 
+enum ConnectionKind: Equatable {
+    case wifi, ethernet, other
+}
+
 struct NetworkStats: Equatable {
     var interface: String
     var displayName: String
+    var kind: ConnectionKind
     var address: String
     var rate: NetworkRate?
 }
@@ -101,7 +106,7 @@ struct NetworkStats: Equatable {
 @MainActor
 final class NetworkProbe {
     private var previous: (name: String, counters: NetworkCounters, time: Double)?
-    private var displayNames: [String: String]?
+    private var displayNames: [String: (name: String, kind: ConnectionKind)]?
 
     func read() -> NetworkStats? {
         guard let primary = PrimaryInterface.choose(from: Self.interfaces()), let address = primary.ipv4 else {
@@ -115,18 +120,28 @@ final class NetworkProbe {
         }
         previous = (primary.name, primary.counters, now)
         if displayNames == nil { displayNames = Self.localizedNames() }
+        let known = displayNames?[primary.name]
         return NetworkStats(
-            interface: primary.name, displayName: displayNames?[primary.name] ?? primary.name, address: address,
-            rate: rate)
+            interface: primary.name, displayName: known?.name ?? primary.name, kind: known?.kind ?? .other,
+            address: address, rate: rate)
     }
 
-    private static func localizedNames() -> [String: String] {
-        var names: [String: String] = [:]
+    private static func localizedNames() -> [String: (name: String, kind: ConnectionKind)] {
+        var names: [String: (name: String, kind: ConnectionKind)] = [:]
         for interface in SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? [] {
             guard let bsd = SCNetworkInterfaceGetBSDName(interface) as String?,
                 let name = SCNetworkInterfaceGetLocalizedDisplayName(interface) as String?
             else { continue }
-            names[bsd] = name
+            let type = SCNetworkInterfaceGetInterfaceType(interface)
+            let kind: ConnectionKind
+            if type == kSCNetworkInterfaceTypeIEEE80211 {
+                kind = .wifi
+            } else if type == kSCNetworkInterfaceTypeEthernet {
+                kind = .ethernet
+            } else {
+                kind = .other
+            }
+            names[bsd] = (name, kind)
         }
         return names
     }

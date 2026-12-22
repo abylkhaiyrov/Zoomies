@@ -74,7 +74,7 @@ final class CustomMetricsStore: CustomMetricsProviding, @unchecked Sendable {
             }
             if let error = cached.error {
                 Log.metrics.error(
-                    "\(name, privacy: .public): \(String(describing: error), privacy: .public)")
+                    "\(name, privacy: .public): \(error.code, privacy: .public)")
             }
             newCache[name] = cached
             entries.append(MetricsFileEntry(name: name, metrics: cached.metrics, error: cached.error))
