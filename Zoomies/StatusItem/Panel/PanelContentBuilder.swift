@@ -116,8 +116,12 @@ enum PanelContentBuilder {
             value: percent(fraction), bar: PanelBar(fraction: fraction, tint: tint), rows: rows, history: nil)
     }
 
-    static func network(_ snapshot: PanelSnapshot) -> PanelContent? {
-        guard let network = snapshot.network else { return nil }
+    static func network(_ snapshot: PanelSnapshot) -> PanelContent {
+        guard let network = snapshot.network else {
+            return PanelContent(
+                symbol: "network.slash", title: String(localized: "Network"), value: unknown, bar: nil,
+                rows: [PanelRow(label: String(localized: "No connection"), value: "", dimmed: true)], history: nil)
+        }
         let kind: String
         switch network.kind {
         case .wifi: kind = String(localized: "Wi-Fi")
@@ -145,7 +149,7 @@ enum PanelContentBuilder {
             rows: rows, history: nil)
     }
 
-    static func metrics(_ snapshot: MetricsSnapshot, now: Date) -> PanelContent {
+    static func metrics(_ snapshot: MetricsSnapshot, now: Date, sourceReset: Bool = false) -> PanelContent {
         var rows: [PanelRow] = snapshot.metrics.map { metric in
             let stale = metric.isStale(at: now)
             let value = metric.displayValue()
@@ -159,9 +163,15 @@ enum PanelContentBuilder {
                 label: metric.title, value: stale ? String(localized: "\(value) (stale)") : value,
                 indicator: stale ? nil : tint, dimmed: stale)
         }
+        if sourceReset {
+            rows.insert(
+                PanelRow(
+                    label: String(localized: "Speed source reset to CPU: its metric is gone"), value: "", dimmed: true),
+                at: 0)
+        }
         var buttonTitle: String?
-        if rows.isEmpty {
-            rows = [PanelRow(label: String(localized: "No custom metrics yet"), value: "", dimmed: true)]
+        if snapshot.metrics.isEmpty {
+            rows.append(PanelRow(label: String(localized: "No custom metrics yet"), value: "", dimmed: true))
             buttonTitle = String(localized: "How to add a metric")
         }
         return PanelContent(

@@ -1,9 +1,14 @@
 import Foundation
 import ZoomiesCore
 
+enum RunnerFrame: Equatable {
+    case run(Int)
+    case idle(Int)
+}
+
 @MainActor
 protocol FrameSink: AnyObject {
-    func showFrame(_ index: Int)
+    func showFrame(_ frame: RunnerFrame)
 }
 
 @MainActor
@@ -12,36 +17,37 @@ final class AnimationEngine {
     var onPoll: (@MainActor () -> Void)?
     var onResume: (@MainActor () -> Void)?
 
-    private let timer: PeriodicTimer
-    private var frameCount = 0
-    private var index = 0
-    private var load = 0.0
+    private let timer = PeriodicTimer()
+    private var runFrameCount = 0
+    private var idleFrameCount = 0
     private var speedFactor = 1.0
+    private var load = 0.0
     private var range = SpeedRange()
     private var lowPowerMode = false
     private var paused = false
-    private var smoother: IntervalSmoother
-    private var scheduledInterval: Double
+    private var playback = RunnerPlayback()
+    private var shown: RunnerFrame?
+    private var lastTick: UInt64 = 0
+    private var scheduledInterval = 0.0
     private var pollNanoseconds: UInt64 = 0
     private var lastPoll: UInt64 = 0
 
     init() {
-        timer = PeriodicTimer()
-        smoother = IntervalSmoother(initial: SpeedRange.defaultSlow)
-        scheduledInterval = SpeedRange.defaultSlow
         timer.setHandler { [weak self] in self?.tick() }
     }
 
-    func setRunner(frameCount: Int, speedFactor: Double) {
-        self.frameCount = frameCount
+    func setRunner(runFrames: Int, idleFrames: Int, speedFactor: Double) {
+        runFrameCount = runFrames
+        idleFrameCount = idleFrames
         self.speedFactor = speedFactor
-        index = 0
-        if frameCount > 0 { sink?.showFrame(0) }
+        shown = nil
+        display()
         updateTimer()
     }
 
     func setLoad(_ load: Double) {
         self.load = FrameTiming.clampUnit(load)
+        if playback.mode == .idle, self.load >= TempoCurve.idleExitLoad, timer.isRunning { wake() }
     }
 
     func setRange(_ range: SpeedRange) {
@@ -70,41 +76,60 @@ final class AnimationEngine {
         updateTimer()
     }
 
-    private func targetInterval() -> Double {
-        FrameRateLimits.clamp(
-            interval: FrameTiming.targetInterval(load: load, range: range, speedFactor: speedFactor),
-            load: load, lowPowerMode: lowPowerMode)
+    private func nextInterval() -> Double {
+        var interval = playback.interval(frameCount: runFrameCount, lowPowerMode: lowPowerMode)
+        if playback.mode == .idle, pollNanoseconds > 0 { interval = min(interval, Double(pollNanoseconds) / 1e9) }
+        return FrameRateLimits.quantized(interval)
     }
 
     private func updateTimer() {
-        if paused || (frameCount < 2 && pollNanoseconds == 0) {
+        if paused || (runFrameCount < 2 && pollNanoseconds == 0) {
             timer.stop()
             return
         }
-        scheduledInterval = smoother.value
+        lastTick = DispatchTime.now().uptimeNanoseconds
+        scheduledInterval = nextInterval()
         timer.start(interval: scheduledInterval)
     }
 
-    private func tick() {
-        if frameCount > 0 {
-            index += 1
-            if index >= frameCount { index = 0 }
-            sink?.showFrame(index)
-        }
-        if pollNanoseconds > 0 {
-            let now = DispatchTime.now().uptimeNanoseconds
-            if now &- lastPoll >= pollNanoseconds {
-                lastPoll = now
-                onPoll?()
-            }
-        }
+    private func wake() {
+        scheduledInterval = RunnerPlayback.startupInterval / 5
+        timer.schedule(interval: scheduledInterval)
+    }
 
-        let next = smoother.step(toward: targetInterval(), elapsed: scheduledInterval)
-        if abs(next - scheduledInterval) > scheduledInterval * 0.04 {
+    private func display() {
+        let frame: RunnerFrame
+        if playback.mode == .running, runFrameCount > 0 {
+            frame = .run(playback.runFrame(count: runFrameCount))
+        } else if idleFrameCount > 0 {
+            frame = .idle(playback.idleFrame(count: idleFrameCount))
+        } else if runFrameCount > 0 {
+            frame = .run(0)
+        } else {
+            return
+        }
+        guard frame != shown else { return }
+        shown = frame
+        sink?.showFrame(frame)
+    }
+
+    private func tick() {
+        let now = DispatchTime.now().uptimeNanoseconds
+        let elapsed = Double(now &- lastTick) / 1e9
+        lastTick = now
+        playback.advance(
+            by: elapsed, load: load, range: range, speedFactor: speedFactor, hasIdleFrames: idleFrameCount > 0)
+        display()
+        if pollNanoseconds > 0, now &- lastPoll >= pollNanoseconds {
+            lastPoll = now
+            onPoll?()
+        }
+        let next = nextInterval()
+        if abs(next - scheduledInterval) > 1e-6 {
             scheduledInterval = next
             timer.schedule(interval: next)
             Log.engine.debug(
-                "frame interval \(next, format: .fixed(precision: 3)) s, load \(self.load, format: .fixed(precision: 2))"
+                "tick interval \(next, format: .fixed(precision: 3)) s, load \(self.load, format: .fixed(precision: 2))"
             )
         }
     }

@@ -25,12 +25,15 @@ final class SettingsStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let intervals = SettingsMigration.intervals(
+            storedVersion: defaults.integer(forKey: Key.version), slow: defaults.object(forKey: Key.slow) as? Double,
+            fast: defaults.object(forKey: Key.fast) as? Double)
         settings = AppSettings(
             runnerID: defaults.string(forKey: Key.runner),
             speedSource: defaults.string(forKey: Key.source),
             showPercent: defaults.object(forKey: Key.showPercent) as? Bool,
-            slowInterval: defaults.object(forKey: Key.slow) as? Double,
-            fastInterval: defaults.object(forKey: Key.fast) as? Double,
+            slowInterval: intervals.slow,
+            fastInterval: intervals.fast,
             showExternalIP: defaults.object(forKey: Key.externalIP) as? Bool)
         if SettingsMigration.needsMigration(storedVersion: defaults.integer(forKey: Key.version)) {
             Log.settings.info("migrating settings to version \(AppSettings.currentVersion)")

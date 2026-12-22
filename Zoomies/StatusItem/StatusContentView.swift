@@ -3,7 +3,7 @@ import AppKit
 @MainActor
 final class StatusContentView: NSView {
     static let padding: CGFloat = 6
-    static let gap: CGFloat = 3
+    static let gap: CGFloat = 4
     static let iconHeight: CGFloat = 18
     static let digitSlots = 3
 
@@ -11,10 +11,11 @@ final class StatusContentView: NSView {
 
     private let iconLayer = CALayer()
     private let glyphLayers: [CALayer] = (0...3).map { _ in CALayer() }
-    private var sourceFrames: [CGImage] = []
-    private var tintedFrames: [CGImage] = []
+    private var runner: LoadedRunner?
+    private var tintedRun: [CGImage] = []
+    private var tintedIdle: [CGImage] = []
     private var shownGlyphs: [Character?] = Array(repeating: nil, count: 4)
-    private var frameIndex = 0
+    private var shownFrame = RunnerFrame.run(0)
     private var tint: CGColor = NSColor.white.cgColor
     private var iconWidth: CGFloat = 0
     private var isTemplate = true
@@ -46,13 +47,12 @@ final class StatusContentView: NSView {
         Self.padding * 2 + iconWidth + (showsText ? Self.gap + Self.textWidth : 0)
     }
 
-    func setRunner(frames: [CGImage], width: CGFloat, isTemplate: Bool) {
-        sourceFrames = frames
-        iconWidth = width
-        self.isTemplate = isTemplate
-        retintFrames()
+    func setRunner(_ runner: LoadedRunner) {
+        self.runner = runner
+        iconWidth = runner.width
+        shownFrame = .run(0)
+        reloadImages()
         needsLayout = true
-        showFrame(0)
     }
 
     func setShowsText(_ shows: Bool) {
@@ -76,10 +76,18 @@ final class StatusContentView: NSView {
         }
     }
 
-    func showFrame(_ index: Int) {
-        guard index < tintedFrames.count else { return }
-        frameIndex = index
-        iconLayer.contents = tintedFrames[index]
+    func showFrame(_ frame: RunnerFrame) {
+        shownFrame = frame
+        switch frame {
+        case .run(let index) where index < tintedRun.count: iconLayer.contents = tintedRun[index]
+        case .idle(let index) where index < tintedIdle.count: iconLayer.contents = tintedIdle[index]
+        default: break
+        }
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        reloadImages()
     }
 
     func applyAppearance(_ appearance: NSAppearance) {
@@ -91,18 +99,26 @@ final class StatusContentView: NSView {
         let color = (isDark ? NSColor(white: 1, alpha: 0.90) : NSColor(white: 0, alpha: 0.85)).cgColor
         guard color != tint else { return }
         tint = color
-        retintFrames()
+        reloadImages()
         Self.atlas.retint(color)
         for (index, character) in shownGlyphs.enumerated() {
             glyphLayers[index].contents = character.flatMap { Self.atlas.tinted[$0] }
         }
     }
 
-    private func retintFrames() {
-
-        tintedFrames = isTemplate ? sourceFrames.map { Self.tinted($0, with: tint) } : sourceFrames
-
-        if frameIndex < tintedFrames.count { iconLayer.contents = tintedFrames[frameIndex] }
+    private func reloadImages() {
+        guard let runner else { return }
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        let oneX = scale < 1.5 ? runner.oneX : nil
+        let images = oneX ?? runner.twoX
+        let pixelScale: CGFloat = oneX == nil ? 2 : 1
+        func prepare(_ source: [CGImage]) -> [CGImage] {
+            runner.isTemplate ? source.map { Self.tinted($0, with: tint) } : source
+        }
+        tintedRun = prepare(images.run)
+        tintedIdle = prepare(images.idle)
+        iconLayer.contentsScale = pixelScale
+        showFrame(shownFrame)
     }
 
     override func layout() {

@@ -1,6 +1,11 @@
 {
   "id": "cat",
-  "name": { "en": "Cat", "ru": "Кошка", "es": "Gato", "zh-Hans": "猫" },
+  "name": {
+    "en": "Cat",
+    "ru": "Кошка",
+    "es": "Gato",
+    "zh-Hans": "猫"
+  },
   "template": true,
   "speedFactor": 1.0,
   "author": "abylkhaiyrov"

@@ -50,3 +50,12 @@ public enum SpeedSource {
         return raw.map(FrameTiming.clampUnit)
     }
 }
+
+public enum SpeedSourceResolver {
+
+    public static func replacement(for source: SpeedSourceKind, metrics: [CustomMetric]) -> SpeedSourceKind? {
+        guard case .custom(let id) = source else { return nil }
+        let usable = metrics.contains { $0.id == id && $0.max != nil }
+        return usable ? nil : .cpu
+    }
+}

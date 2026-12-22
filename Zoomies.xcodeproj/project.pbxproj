@@ -13,6 +13,7 @@
 		0F0B2F76EA56B0294DF6C646 /* Localized.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B9AADE36EF39E436FF4AA6C /* Localized.swift */; };
 		1892EDAF91E1ECD9BF8AE9F3 /* PanelViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC32302C7974C57235B0707D /* PanelViews.swift */; };
 		18A24B6FE4127EA07F156F73 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A37CB940F0DB3E5A29AE28C /* SettingsWindow.swift */; };
+		190EE8E2882EB0D110DBBB55 /* ExternalIPService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE377EFEBBBF0E1773050720 /* ExternalIPService.swift */; };
 		1C0480440001921F8E745A5E /* SystemStateObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C6A20DA4A6D8152CE88570 /* SystemStateObserver.swift */; };
 		35D3E5BBC30D8A8A9AA75B9B /* SystemProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C8E27E5115A608310389AC /* SystemProbe.swift */; };
 		42C409452C88C9D24776E8FB /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA103F393E08D5FDDF6D29A /* SettingsStore.swift */; };
@@ -62,6 +63,7 @@
 		A3D82427538C2F362A9D6759 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A504C04C78D5664BDA1C7E25 /* AnimationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationEngine.swift; sourceTree = "<group>"; };
 		BC32302C7974C57235B0707D /* PanelViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelViews.swift; sourceTree = "<group>"; };
+		BE377EFEBBBF0E1773050720 /* ExternalIPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalIPService.swift; sourceTree = "<group>"; };
 		C8A644091DB37220B4A9476C /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
 		CDDF60862149D759CEAD654A /* LoginItemService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemService.swift; sourceTree = "<group>"; };
 		D24DF304DF47D274DDE610F0 /* PanelModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelModels.swift; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 				6CD606B7B6DD59216503A5BC /* AppPaths.swift */,
 				9A38330094FEAC600604FFB8 /* BatteryMonitor.swift */,
 				FB245F3C4161DCB056A1F6FC /* CustomMetricsStore.swift */,
+				BE377EFEBBBF0E1773050720 /* ExternalIPService.swift */,
 				83FFA6ECBCEB7A16294E8F83 /* FileWatcher.swift */,
 				C8A644091DB37220B4A9476C /* Log.swift */,
 				CDDF60862149D759CEAD654A /* LoginItemService.swift */,
@@ -302,6 +305,7 @@
 				6A7F64CA123E7D5A4511A47D /* CustomMetricsStore.swift in Sources */,
 				601BC4777F9E5CFA48A82FCE /* DemoCapture.swift in Sources */,
 				D5D2C4732C17FE05176340AF /* DemoMode.swift in Sources */,
+				190EE8E2882EB0D110DBBB55 /* ExternalIPService.swift in Sources */,
 				E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */,
 				0F0B2F76EA56B0294DF6C646 /* Localized.swift in Sources */,
 				BA26D4AF845538D84D0D00E5 /* Log.swift in Sources */,

@@ -13,7 +13,7 @@ BINARY="$BUILD/Build/Products/Debug/Zoomies.app/Contents/MacOS/Zoomies"
 mkdir -p "$OUT"
 
 capture() {
-    "$BINARY" --demo --art art/runners --out "$FRAMES" "$@" -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
+    "$BINARY" --demo --out "$FRAMES" "$@" -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
     local pid=$!
     for _ in $(seq 60); do
         kill -0 "$pid" 2>/dev/null || break

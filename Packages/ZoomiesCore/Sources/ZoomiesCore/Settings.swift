@@ -1,5 +1,5 @@
 public struct AppSettings: Sendable, Equatable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
     public static let defaultRunnerID = "cat"
 
     public var runnerID: String
@@ -39,6 +39,12 @@ public enum SettingsMigration {
 
     public static func needsMigration(storedVersion: Int) -> Bool {
         storedVersion != AppSettings.currentVersion
+    }
+
+    public static func intervals(storedVersion: Int, slow: Double?, fast: Double?) -> (slow: Double?, fast: Double?) {
+        guard storedVersion < 2, let slow, let fast else { return (slow, fast) }
+        let isLegacy = abs(slow - SpeedRange.legacySlow) < 1e-9 && abs(fast - SpeedRange.legacyFast) < 1e-9
+        return isLegacy ? (nil, nil) : (slow, fast)
     }
 }
 

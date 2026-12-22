@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sourceName = ""
     private var tasks: [Task<Void, Never>] = []
     private var networkProbe: NetworkProbe?
+    private var sourceResetPending = false
+    private var sourceResetShown = false
     private let externalIP = ExternalIPService()
     private var samplingCPU = false
 
@@ -109,6 +111,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         custom = snapshot
         Log.metrics.info("custom metrics: \(snapshot.metrics.count) loaded, \(snapshot.issues.count) errors")
         inputs.custom = Dictionary(uniqueKeysWithValues: snapshot.metrics.map { ($0.id, $0) })
+        if let replacement = SpeedSourceResolver.replacement(
+            for: settingsStore.settings.speedSource, metrics: snapshot.metrics)
+        {
+            Log.settings.notice("speed source metric is gone, switching to cpu")
+            sourceResetPending = true
+            settingsStore.update { $0.speedSource = replacement }
+        }
         updateSourceName()
         refreshLoad()
         settingsWindow.refresh()
@@ -176,25 +185,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         else { return }
         guard let runner = RunnerImageLoader.load(entry) else { return }
         loadedEntry = entry
-        Log.runners.info("showing runner \(entry.id, privacy: .public), \(runner.frames.count) frames")
+        Log.runners.info(
+            "showing runner \(entry.id, privacy: .public), \(runner.twoX.run.count) frames, \(runner.twoX.idle.count) idle"
+        )
         statusItemController?.setRunner(runner)
-        engine.setRunner(frameCount: runner.frames.count, speedFactor: runner.speedFactor)
-    }
-
-    private func showError(_ message: String, detail: String) {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = message
-        alert.informativeText = detail
-        alert.runModal()
+        engine.setRunner(
+            runFrames: runner.twoX.run.count, idleFrames: runner.twoX.idle.count, speedFactor: runner.speedFactor)
     }
 
     private func relaunch() {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
-            Task { @MainActor in NSApp.terminate(nil) }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: RelaunchCommand.executable)
+        process.arguments = RelaunchCommand.arguments(
+            pid: ProcessInfo.processInfo.processIdentifier, bundlePath: Bundle.main.bundleURL.path)
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            NSApp.terminate(nil)
+        } catch {
+            Log.settings.error("relaunch failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 }
@@ -203,6 +214,14 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     var settings: AppSettings { settingsStore.settings }
     var runnerCatalog: RunnerCatalog { catalog }
     var customMetrics: MetricsSnapshot { custom }
+    var speedSourceWasReset: Bool { sourceResetPending }
+    var launchAtLoginAvailable: Bool {
+        #if DEBUG
+        if DemoMode.isEnabled { return true }
+        #endif
+        return LoginItemEligibility.isEligible(bundlePath: Bundle.main.bundleURL.path, homeDirectory: NSHomeDirectory())
+    }
+
     var launchAtLoginEnabled: Bool {
         #if DEBUG
         if DemoMode.isEnabled { return false }
@@ -260,8 +279,13 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     func menuVisibilityChanged(isOpen: Bool) {
         menuOpen = isOpen
         if isOpen {
+            sourceResetShown = sourceResetPending
             if settingsStore.settings.showExternalIP { externalIP.refreshIfNeeded() }
         } else {
+            if sourceResetShown {
+                sourceResetPending = false
+                sourceResetShown = false
+            }
             networkProbe = nil
             externalIP.cancel()
         }
@@ -273,11 +297,14 @@ extension AppDelegate: SettingsHost {
     var language: AppLanguage { settingsStore.language }
 
     func setLaunchAtLogin(_ enabled: Bool) {
+        guard launchAtLoginAvailable else {
+            settingsWindow.refresh()
+            return
+        }
         do {
             try loginItem.setEnabled(enabled)
         } catch {
             Log.settings.error("login item: \(error.localizedDescription, privacy: .public)")
-            showError(String(localized: "Could not change Launch at Login"), detail: error.localizedDescription)
         }
         settingsWindow.refresh()
     }

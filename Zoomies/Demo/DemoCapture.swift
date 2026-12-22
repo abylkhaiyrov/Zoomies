@@ -94,7 +94,7 @@ enum DemoRendering {
     }
 
     private static var artRoot: URL {
-        let path = DemoMode.option("--art") ?? FileManager.default.currentDirectoryPath + "/art/runners"
+        let path = DemoMode.option("--art") ?? FileManager.default.currentDirectoryPath + "/Zoomies/Resources/Runners"
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
@@ -111,20 +111,18 @@ enum DemoRendering {
     }
 
     private static func runnerFrame(_ runner: String, index: Int, scale: CGFloat) -> (image: CGImage, width: CGFloat)? {
-        let url = artRoot.appending(path: "\(runner)/frame_\(index).svg")
-        guard let svg = NSImage(contentsOf: url), svg.size.width > 0 else { return nil }
-        let width = svg.size.width / 2
-        let height = svg.size.height / 2
+        let url = artRoot.appending(path: "\(runner)/frame_\(index).png")
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let png = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        let width = CGFloat(png.width) / 2
+        let height = CGFloat(png.height) / 2
         guard
             let raw = bitmap(
                 width: width, height: height, scale: scale,
                 draw: { context in
-                    let graphics = NSGraphicsContext(cgContext: context, flipped: false)
-                    NSGraphicsContext.saveGraphicsState()
-                    NSGraphicsContext.current = graphics
-                    graphics.imageInterpolation = .high
-                    svg.draw(in: NSRect(x: 0, y: 0, width: width, height: height))
-                    NSGraphicsContext.restoreGraphicsState()
+                    context.interpolationQuality = .none
+                    context.draw(png, in: CGRect(x: 0, y: 0, width: width, height: height))
                 })
         else { return nil }
         return (StatusContentView.tinted(raw, with: tint), width)
@@ -197,8 +195,7 @@ enum DemoRendering {
         let total = Int((rise * 2 + hold) / step)
         let range = SpeedRange()
         let frameCount = (0..<64).prefix { runnerFrameExists(runner, $0) }.count
-        var index = 0
-        var accumulator = 0.0
+        var playback = RunnerPlayback(mode: .running)
         var frames: [CGImage] = []
         for number in 0..<total {
             let time = Double(number) * step
@@ -211,14 +208,8 @@ enum DemoRendering {
                 progress = 1 - (time - rise - hold) / rise
             }
             let load = 0.05 + 0.95 * (0.5 - 0.5 * cos(Double.pi * min(max(progress, 0), 1)))
-            let interval = max(
-                FrameTiming.targetInterval(load: load, range: range),
-                FrameRateLimits.minimumInterval(load: load, lowPowerMode: false), step)
-            accumulator += step
-            if accumulator >= interval {
-                accumulator -= interval
-                index = (index + 1) % max(frameCount, 1)
-            }
+            playback.advance(by: step, load: load, range: range, speedFactor: 1, hasIdleFrames: false)
+            let index = playback.runFrame(count: frameCount)
             let percent = Int((load * 100).rounded())
             let image = bitmap(width: width, height: 30, scale: scale) { context in
                 context.setFillColor(barColor.cgColor)
@@ -237,7 +228,7 @@ enum DemoRendering {
     }
 
     private static func runnerFrameExists(_ runner: String, _ index: Int) -> Bool {
-        FileManager.default.fileExists(atPath: artRoot.appending(path: "\(runner)/frame_\(index).svg").path)
+        FileManager.default.fileExists(atPath: artRoot.appending(path: "\(runner)/frame_\(index).png").path)
     }
 
     static func framedMenu(_ image: CGImage, scale: CGFloat) -> CGImage? {

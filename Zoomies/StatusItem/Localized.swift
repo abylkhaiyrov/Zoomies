@@ -14,10 +14,18 @@ enum Localized {
         case .frameTooLarge(let name): String(localized: "“\(name)” is larger than 64 KB")
         case .totalTooLarge: String(localized: "Frames total more than 50 KB")
         case .notPNG(let name): String(localized: "“\(name)” is not a PNG")
-        case .badHeight(let file, _): String(localized: "“\(file)” must be 36 px tall")
+        case .badHeight(let file, let height):
+            height == RunnerLimits.frameHeight1x || file.lowercased().hasSuffix("@1x.png")
+                ? String(localized: "“\(file)” must be 18 px tall") : String(localized: "“\(file)” must be 36 px tall")
         case .badWidth(let file, _): String(localized: "“\(file)” must be 10–100 px wide")
         case .sizeMismatch(let name): String(localized: "“\(name)” differs in size from the other frames")
+        case .idleFrameCount(let count): String(localized: "Needs 1–8 idle frames, found \(count)")
+        case .variantMismatch: String(localized: "The @1x frames do not match the main frames")
         }
+    }
+
+    static func reason(for failure: [RunnerIssue]) -> String {
+        failure.first.map(reason(for:)) ?? String(localized: "Cannot load this runner")
     }
 
     static func reason(for error: MetricsFileError) -> String {

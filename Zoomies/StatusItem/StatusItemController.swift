@@ -23,6 +23,8 @@ protocol StatusItemDataSource: AnyObject {
     var runnerCatalog: RunnerCatalog { get }
     var customMetrics: MetricsSnapshot { get }
     var launchAtLoginEnabled: Bool { get }
+    var launchAtLoginAvailable: Bool { get }
+    var speedSourceWasReset: Bool { get }
     func panelSnapshot() -> PanelSnapshot
 }
 
@@ -55,7 +57,7 @@ final class StatusItemController: FrameSink {
     }
 
     func setRunner(_ runner: LoadedRunner) {
-        content.setRunner(frames: runner.frames, width: runner.width, isTemplate: runner.isTemplate)
+        content.setRunner(runner)
         applyLength()
     }
 
@@ -71,8 +73,8 @@ final class StatusItemController: FrameSink {
         statusItem.length = content.contentWidth
     }
 
-    func showFrame(_ index: Int) {
-        content.showFrame(index)
+    func showFrame(_ frame: RunnerFrame) {
+        content.showFrame(frame)
     }
 
     func setLoad(_ load: Double?, sourceName: String) {

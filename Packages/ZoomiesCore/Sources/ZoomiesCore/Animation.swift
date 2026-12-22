@@ -1,8 +1,11 @@
 import Foundation
 
 public struct SpeedRange: Sendable, Equatable {
-    public static let defaultSlow = 0.2
-    public static let defaultFast = 0.025
+    public static let referenceFrames = 8.0
+    public static let defaultSlow = 0.25
+    public static let defaultFast = 1.0 / 24.0
+    public static let legacySlow = 0.2
+    public static let legacyFast = 0.025
     public static let allowedBounds: ClosedRange<Double> = 0.01...1.0
 
     public let slowInterval: Double
@@ -16,9 +19,10 @@ public struct SpeedRange: Sendable, Equatable {
         self.fastInterval = min(fast, slow)
     }
 
-    private static func clamp(_ value: Double, to bounds: ClosedRange<Double>, fallback: Double)
-        -> Double
-    {
+    public var slowCyclesPerSecond: Double { 1 / (slowInterval * Self.referenceFrames) }
+    public var fastCyclesPerSecond: Double { 1 / (fastInterval * Self.referenceFrames) }
+
+    private static func clamp(_ value: Double, to bounds: ClosedRange<Double>, fallback: Double) -> Double {
         guard value.isFinite else { return fallback }
         return min(max(value, bounds.lowerBound), bounds.upperBound)
     }
@@ -27,59 +31,116 @@ public struct SpeedRange: Sendable, Equatable {
 public enum FrameTiming {
     public static let speedFactorBounds: ClosedRange<Double> = 0.25...4.0
 
-    public static func targetInterval(load: Double, range: SpeedRange, speedFactor: Double = 1)
-        -> Double
-    {
-        let clamped = clampUnit(load)
-        let base = range.slowInterval + (range.fastInterval - range.slowInterval) * clamped
-        let factor =
-            speedFactor.isFinite
-            ? min(max(speedFactor, speedFactorBounds.lowerBound), speedFactorBounds.upperBound)
-            : 1
-        return base / factor
-    }
-
     public static func clampUnit(_ value: Double) -> Double {
         guard value.isFinite else { return value == .infinity ? 1 : 0 }
         return min(max(value, 0), 1)
+    }
+
+    public static func clampSpeedFactor(_ value: Double) -> Double {
+        guard value.isFinite else { return 1 }
+        return min(max(value, speedFactorBounds.lowerBound), speedFactorBounds.upperBound)
     }
 }
 
 public enum FrameRateLimits {
     public static let maxFPS = 40.0
     public static let lowPowerFPS = 10.0
-    public static let idleFPS = 5.0
-    public static let idleLoadThreshold = 0.05
+    public static let quantizationStep = 1.04
 
-    public static func minimumInterval(load: Double, lowPowerMode: Bool) -> Double {
-        var fps = maxFPS
-        if lowPowerMode { fps = min(fps, lowPowerFPS) }
-        if load < idleLoadThreshold { fps = min(fps, idleFPS) }
-        return 1 / fps
+    public static func minimumInterval(lowPowerMode: Bool) -> Double {
+        1 / (lowPowerMode ? lowPowerFPS : maxFPS)
     }
 
-    public static func clamp(interval: Double, load: Double, lowPowerMode: Bool) -> Double {
-        max(interval, minimumInterval(load: load, lowPowerMode: lowPowerMode))
+    public static func clamp(interval: Double, lowPowerMode: Bool) -> Double {
+        max(interval, minimumInterval(lowPowerMode: lowPowerMode))
+    }
+
+    public static func quantized(_ interval: Double) -> Double {
+        guard interval.isFinite, interval > 0 else { return 1 }
+        let level = (log(interval) / log(quantizationStep)).rounded()
+        return pow(quantizationStep, level)
     }
 }
 
-public struct IntervalSmoother: Sendable, Equatable {
-    public let timeConstant: Double
-    public private(set) var value: Double
+public enum TempoCurve {
+    public static let exponent = 0.4
+    public static let idleEnterLoad = 0.02
+    public static let idleExitLoad = 0.03
 
-    public init(initial: Double, timeConstant: Double = 0.6) {
-        self.value = initial
-        self.timeConstant = max(timeConstant, 0.001)
+    public static func progress(load: Double) -> Double {
+        let floor = pow(idleExitLoad, exponent)
+        let value = (pow(FrameTiming.clampUnit(load), exponent) - floor) / (1 - floor)
+        return min(max(value, 0), 1)
     }
 
-    @discardableResult
-    public mutating func step(toward target: Double, elapsed: Double) -> Double {
-        let alpha = 1 - exp(-max(elapsed, 0) / timeConstant)
-        value += (target - value) * alpha
-        return value
+    public static func cyclesPerSecond(load: Double, range: SpeedRange, speedFactor: Double) -> Double {
+        let slow = range.slowCyclesPerSecond
+        let fast = max(range.fastCyclesPerSecond, slow)
+        let base = slow * pow(fast / slow, progress(load: load))
+        return base * FrameTiming.clampSpeedFactor(speedFactor)
+    }
+}
+
+public struct RunnerPlayback: Sendable, Equatable {
+    public enum Mode: Sendable, Equatable { case idle, running }
+
+    public static let timeConstant = 0.35
+    public static let maxStep = 0.5
+    public static let idleSwapInterval = 1.2
+    public static let startupInterval = 0.25
+
+    public private(set) var mode: Mode
+    public private(set) var rate = 0.0
+    public private(set) var phase = 0.0
+    public private(set) var idleClock = 0.0
+
+    public init(mode: Mode = .idle) {
+        self.mode = mode
     }
 
-    public mutating func reset(to newValue: Double) {
-        value = newValue
+    public mutating func advance(
+        by elapsed: Double, load: Double, range: SpeedRange, speedFactor: Double, hasIdleFrames: Bool
+    ) {
+        let step = min(max(elapsed.isFinite ? elapsed : 0, 0), Self.maxStep)
+        let clamped = FrameTiming.clampUnit(load)
+        switch mode {
+        case .idle where !hasIdleFrames || clamped >= TempoCurve.idleExitLoad:
+            mode = .running
+        case .running where hasIdleFrames && clamped < TempoCurve.idleEnterLoad:
+            mode = .idle
+            rate = 0
+            idleClock = 0
+        default:
+            break
+        }
+        guard mode == .running else {
+            idleClock += step
+            return
+        }
+        let target = TempoCurve.cyclesPerSecond(load: clamped, range: range, speedFactor: speedFactor)
+        rate += (target - rate) * (1 - exp(-step / Self.timeConstant))
+        phase += rate * step
+        phase -= phase.rounded(.down)
+    }
+
+    public func runFrame(count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return min(Int(phase * Double(count)), count - 1)
+    }
+
+    public func idleFrame(count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return Int(idleClock / Self.idleSwapInterval) % count
+    }
+
+    public func interval(frameCount: Int, lowPowerMode: Bool) -> Double {
+        switch mode {
+        case .idle:
+            return Self.idleSwapInterval
+        case .running:
+            guard frameCount > 0, rate > 0.001 else { return Self.startupInterval }
+            let period = 1 / (rate * Double(frameCount))
+            return min(FrameRateLimits.clamp(interval: period, lowPowerMode: lowPowerMode), Self.startupInterval)
+        }
     }
 }

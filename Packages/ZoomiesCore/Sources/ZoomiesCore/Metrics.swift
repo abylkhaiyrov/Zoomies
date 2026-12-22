@@ -91,6 +91,18 @@ public enum MetricsFileError: Error, Sendable, Equatable {
     case invalidField(String)
     case tooManyMetrics
     case duplicateID(String)
+
+    public var code: String {
+        switch self {
+        case .tooLarge: "too-large"
+        case .unreadable: "unreadable"
+        case .invalidJSON: "invalid-json"
+        case .unsupportedSchema: "unsupported-schema"
+        case .invalidField: "invalid-field"
+        case .tooManyMetrics: "too-many-metrics"
+        case .duplicateID: "duplicate-id"
+        }
+    }
 }
 
 public enum MetricValidation {
