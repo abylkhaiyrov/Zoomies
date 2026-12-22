@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sourceName = ""
     private var tasks: [Task<Void, Never>] = []
     private var networkProbe: NetworkProbe?
+    private var networkHistory = LoadHistory()
     private var sourceResetPending = false
     private var sourceResetShown = false
     private let externalIP = ExternalIPService()
@@ -234,13 +235,17 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
         if DemoMode.isEnabled { return DemoMode.panelSnapshot() }
         #endif
         if networkProbe == nil { networkProbe = NetworkProbe() }
+        let network = networkProbe?.read()
+        let uptime = ProcessInfo.processInfo.systemUptime
+        if let download = network?.rate?.download { networkHistory.append(download, at: uptime) }
         return PanelSnapshot(
             cpu: metricsService.cpuBreakdown,
             cpuHistory: metricsService.cpuHistory.points(at: ProcessInfo.processInfo.systemUptime),
             memory: MemoryProbe.read(includePressure: true), storage: StorageProbe.read(),
             battery: batteryMonitor.info.map { BatteryPanel(info: $0, details: BatteryProbe.read()) },
-            network: networkProbe?.read(),
-            externalIP: settingsStore.settings.showExternalIP ? externalIP.state : nil)
+            network: network,
+            externalIP: settingsStore.settings.showExternalIP ? externalIP.state : nil,
+            networkHistory: networkHistory.points(at: uptime))
     }
 
     func selectRunner(id: String) { settingsStore.update { $0.runnerID = id } }
@@ -287,6 +292,7 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
                 sourceResetShown = false
             }
             networkProbe = nil
+            networkHistory.removeAll()
             externalIP.cancel()
         }
         updatePolling()

@@ -226,7 +226,7 @@ final class PanelSectionView: NSView {
             y += Self.historyHeight
         }
         if !content.rows.isEmpty { y += Self.gap }
-        let labelColumn: CGFloat = 140
+        let labelColumn: CGFloat = 172
         for index in content.rows.indices {
             let wide = content.rows[index].value.isEmpty
             rowLabels[index].frame = NSRect(

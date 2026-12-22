@@ -65,4 +65,5 @@ struct PanelSnapshot: Equatable {
     var battery: BatteryPanel?
     var network: NetworkStats?
     var externalIP: ExternalIPState?
+    var networkHistory: [LoadHistory.Point] = []
 }

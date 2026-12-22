@@ -111,4 +111,25 @@ import Testing
         #expect(BatteryHealth.maximumCapacityFraction(current: nil, design: 6075) == nil)
         #expect(BatteryHealth.maximumCapacityFraction(current: 100, design: 0) == nil)
     }
+
+    @Test func rateGraphScalesToTheWindowPeak() {
+        let points = [
+            LoadHistory.Point(age: 3, value: 500_000), LoadHistory.Point(age: 2, value: 1_000_000),
+            LoadHistory.Point(age: 1, value: 250_000),
+        ]
+        let scaled = RateGraph.normalized(points)
+        #expect(scaled.map(\.value) == [0.5, 1.0, 0.25])
+        #expect(scaled.map(\.age) == [3, 2, 1])
+    }
+
+    @Test func quietNetworkStaysFlatInsteadOfFillingTheGraph() {
+        let points = [LoadHistory.Point(age: 1, value: 2_000), LoadHistory.Point(age: 0, value: 4_000)]
+        let scaled = RateGraph.normalized(points)
+        #expect(scaled.allSatisfy { $0.value < 0.05 })
+    }
+
+    @Test func emptyAndNegativeRatesAreHandled() {
+        #expect(RateGraph.normalized([]).isEmpty)
+        #expect(RateGraph.normalized([LoadHistory.Point(age: 0, value: -5)]).first?.value == 0)
+    }
 }

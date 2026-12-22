@@ -146,7 +146,7 @@ enum PanelContentBuilder {
         rows.append(PanelRow(label: String(localized: "Upload"), value: rate(network.rate?.upload)))
         return PanelContent(
             symbol: "network", title: String(localized: "Network"), value: rate(network.rate?.download), bar: nil,
-            rows: rows, history: nil)
+            rows: rows, history: RateGraph.normalized(snapshot.networkHistory))
     }
 
     static func metrics(_ snapshot: MetricsSnapshot, now: Date, sourceReset: Bool = false) -> PanelContent {

@@ -38,7 +38,8 @@ enum DemoMode {
             cpu: DemoData.cpu, cpuHistory: DemoData.cpuHistory().points(at: ProcessInfo.processInfo.systemUptime),
             memory: DemoData.memory, storage: DemoData.storage,
             battery: BatteryPanel(info: DemoData.batteryInfo, details: DemoData.batteryDetails),
-            network: DemoData.network, externalIP: nil)
+            network: CommandLine.arguments.contains("--no-network") ? nil : DemoData.network, externalIP: nil,
+            networkHistory: DemoData.networkHistory())
     }
 }
 
@@ -68,6 +69,14 @@ enum DemoData {
         ], issues: [])
 
     private static let gibibyte: UInt64 = 1_073_741_824
+
+    static func networkHistory() -> [LoadHistory.Point] {
+        (0..<60).map { second in
+            let phase = Double(second) / 7
+            let burst = second > 40 ? 900_000.0 : 0
+            return LoadHistory.Point(age: Double(59 - second), value: 260_000 + 340_000 * abs(sin(phase)) + burst)
+        }
+    }
 
     static func cpuHistory() -> LoadHistory {
         var history = LoadHistory()
