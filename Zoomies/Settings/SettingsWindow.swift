@@ -13,6 +13,7 @@ protocol SettingsHost: AnyObject {
     func selectSource(_ source: SpeedSourceKind)
     func setShowPercent(_ show: Bool)
     func setSpeedRange(_ range: SpeedRange)
+    func setShowExternalIP(_ show: Bool)
     func setLaunchAtLogin(_ enabled: Bool)
     func setLanguage(_ language: AppLanguage)
 }
@@ -116,6 +117,11 @@ final class SettingsModel {
         set { host.setShowPercent(newValue); refresh() }
     }
 
+    var showExternalIP: Bool {
+        get { settings.showExternalIP }
+        set { host.setShowExternalIP(newValue); refresh() }
+    }
+
     var slowInterval: Double {
         get { settings.speedRange.slowInterval }
         set {
@@ -166,6 +172,13 @@ struct SettingsView: View {
                 intervalSlider("Slowest frame (idle)", value: $model.slowInterval, range: 0.05...1.0)
                 intervalSlider("Fastest frame (full load)", value: $model.fastInterval, range: 0.01...0.2)
                 Button("Reset to Defaults") { model.resetRange() }
+            }
+            Section {
+                Toggle("Show External IP", isOn: $model.showExternalIP)
+            } footer: {
+                Text(
+                    "Asks one web service for your address while the panel is open, at most every 5 minutes. Off by default."
+                )
             }
             Section {
                 Toggle("Launch at Login", isOn: $model.launchesAtLogin)

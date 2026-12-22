@@ -118,14 +118,31 @@ enum PanelContentBuilder {
 
     static func network(_ snapshot: PanelSnapshot) -> PanelContent? {
         guard let network = snapshot.network else { return nil }
+        let kind: String
+        switch network.kind {
+        case .wifi: kind = String(localized: "Wi-Fi")
+        case .ethernet: kind = String(localized: "Ethernet")
+        case .other: kind = network.displayName
+        }
+        var rows = [
+            PanelRow(label: String(localized: "Connection"), value: kind),
+            PanelRow(label: String(localized: "Interface"), value: network.interface),
+            PanelRow(label: String(localized: "Local IP (router network)"), value: network.address),
+        ]
+        if let external = snapshot.externalIP {
+            let text: String
+            switch external {
+            case .loading: text = unknown
+            case .address(let address): text = address
+            case .unavailable: text = String(localized: "unavailable")
+            }
+            rows.append(
+                PanelRow(label: String(localized: "External IP"), value: text, dimmed: external == .unavailable))
+        }
+        rows.append(PanelRow(label: String(localized: "Upload"), value: rate(network.rate?.upload)))
         return PanelContent(
-            symbol: "network", title: String(localized: "Network"), value: network.displayName, bar: nil,
-            rows: [
-                PanelRow(label: String(localized: "Interface"), value: network.interface),
-                PanelRow(label: String(localized: "Local IP"), value: network.address),
-                PanelRow(label: String(localized: "Download"), value: rate(network.rate?.download)),
-                PanelRow(label: String(localized: "Upload"), value: rate(network.rate?.upload)),
-            ], history: nil)
+            symbol: "network", title: String(localized: "Network"), value: rate(network.rate?.download), bar: nil,
+            rows: rows, history: nil)
     }
 
     static func metrics(_ snapshot: MetricsSnapshot, now: Date) -> PanelContent {

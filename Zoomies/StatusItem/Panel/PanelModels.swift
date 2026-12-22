@@ -55,4 +55,5 @@ struct PanelSnapshot: Equatable {
     var storage: StorageStats?
     var battery: BatteryPanel?
     var network: NetworkStats?
+    var externalIP: ExternalIPState?
 }

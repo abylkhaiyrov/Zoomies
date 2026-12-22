@@ -38,7 +38,7 @@ enum DemoMode {
             cpu: DemoData.cpu, cpuHistory: DemoData.cpuHistory().points(at: ProcessInfo.processInfo.systemUptime),
             memory: DemoData.memory, storage: DemoData.storage,
             battery: BatteryPanel(info: DemoData.batteryInfo, details: DemoData.batteryDetails),
-            network: DemoData.network)
+            network: DemoData.network, externalIP: nil)
     }
 }
 
@@ -57,7 +57,7 @@ enum DemoData {
         maximumCapacity: 0.92, cycleCount: 187, temperatureCelsius: 31, externalConnected: false)
 
     static let network = NetworkStats(
-        interface: "en0", displayName: "Wi-Fi", address: "192.168.1.10",
+        interface: "en0", displayName: "Wi-Fi", kind: .wifi, address: "192.168.1.10",
         rate: NetworkRate(download: 1_450_000, upload: 210_000))
 
     static let metrics = MetricsSnapshot(

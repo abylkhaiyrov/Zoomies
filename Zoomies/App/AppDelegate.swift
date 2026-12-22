@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sourceName = ""
     private var tasks: [Task<Void, Never>] = []
     private var networkProbe: NetworkProbe?
+    private let externalIP = ExternalIPService()
     private var samplingCPU = false
 
     override init() {
@@ -55,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         settingsStore.addObserver { [weak self] settings in self?.settingsChanged(settings) }
 
+        externalIP.onChange = { [weak self] in if self?.menuOpen == true { self?.statusItemController?.refreshMenu() } }
         engine.onPoll = { [weak self] in self?.poll() }
         engine.onResume = { [weak self] in self?.resumeSampling() }
 
@@ -114,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func settingsChanged(_ settings: AppSettings) {
+        if !settings.showExternalIP { externalIP.reset() }
         engine.setRange(settings.speedRange)
         statusItemController?.setShowPercent(settings.showPercent)
         applyRunner()
@@ -217,13 +220,15 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
             cpuHistory: metricsService.cpuHistory.points(at: ProcessInfo.processInfo.systemUptime),
             memory: MemoryProbe.read(includePressure: true), storage: StorageProbe.read(),
             battery: batteryMonitor.info.map { BatteryPanel(info: $0, details: BatteryProbe.read()) },
-            network: networkProbe?.read())
+            network: networkProbe?.read(),
+            externalIP: settingsStore.settings.showExternalIP ? externalIP.state : nil)
     }
 
     func selectRunner(id: String) { settingsStore.update { $0.runnerID = id } }
     func selectSource(_ source: SpeedSourceKind) { settingsStore.update { $0.speedSource = source } }
     func setShowPercent(_ show: Bool) { settingsStore.update { $0.showPercent = show } }
     func setSpeedRange(_ range: SpeedRange) { settingsStore.update { $0.speedRange = range } }
+    func setShowExternalIP(_ show: Bool) { settingsStore.update { $0.showExternalIP = show } }
 
     func openZoomiesFolder() { NSWorkspace.shared.open(paths.root) }
 
@@ -247,7 +252,12 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
 
     func menuVisibilityChanged(isOpen: Bool) {
         menuOpen = isOpen
-        if !isOpen { networkProbe = nil }
+        if isOpen {
+            if settingsStore.settings.showExternalIP { externalIP.refreshIfNeeded() }
+        } else {
+            networkProbe = nil
+            externalIP.cancel()
+        }
         updatePolling()
     }
 }
