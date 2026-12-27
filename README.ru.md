@@ -9,6 +9,15 @@
 
 ![Кот в строке меню разгоняется с 5% до 100% нагрузки и замедляется обратно](docs/images/zoomies-running.gif)
 
+## Видео
+
+[Посмотреть демо-ролик на 20 секунд](docs/media/zoomies-demo.mp4).
+
+Тур по [странице проекта](website/index.html) с бегунком нагрузки и 3D-котом
+([MP4](docs/media/website-tour.mp4)):
+
+![Тур по странице проекта Zoomies](docs/media/website-tour.gif)
+
 ## Возможности
 
 - **Три бегуна** (кот, пёс, лошадь), нарисованные по пикселям по фотографиям Мейбриджа. У каждого свой темп.
@@ -98,7 +107,8 @@ open build/Build/Products/Release/Zoomies.app
 
 Тесты: `cd Packages/ZoomiesCore && swift test`. Отладочная сборка понимает `--demo` (выдуманные значения, ничего
 настоящего не читается и не пишется); `scripts/demo-images.sh` использует его для картинок в `docs/images/`. О рисунках
-бегунов см. [docs/runner-art.md](docs/runner-art.md).
+бегунов см. [docs/runner-art.md](docs/runner-art.md). Устройство папок, страницы проекта и ролика описано в
+[docs/architecture.md](docs/architecture.md) (на английском).
 
 ## Лицензия
 

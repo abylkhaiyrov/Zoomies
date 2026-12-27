@@ -102,5 +102,6 @@ final class StatusItemController: FrameSink {
     #if DEBUG
     var demoButton: NSStatusBarButton? { statusItem.button }
     var demoMenu: NSMenu { menuController.menu }
+    func demoOpenSettings() { menuController.demoOpenSettings() }
     #endif
 }

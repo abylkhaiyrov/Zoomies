@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zoomies: a pixel runner for your Mac's menu bar</title>
+  <meta name="description" content="A free, open-source macOS menu bar app. A pixel cat, dog or horse runs faster the harder your Mac works.">
+  <link rel="icon" href="../art/icon/icon.svg">
+  <link rel="stylesheet" href="font.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js"}}</script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Main">
+      <a class="home" href="#start">Zoomies</a>
+      <a href="#demo">Video</a>
+      <a href="#panel">Panel</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/abylkhaiyrov/Zoomies">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="start" class="opening">
+      <div class="headline">
+        <h1>The harder your Mac works, the faster it runs</h1>
+        <p>A free, open-source pixel runner for the macOS menu bar.</p>
+        <a class="button" href="https://github.com/abylkhaiyrov/Zoomies/releases">Download for macOS</a>
+      </div>
+
+      <div class="stage">
+        <canvas id="sprite" width="384" height="288" role="img" aria-label="A pixel cat running"></canvas>
+        <p class="readout"><output id="percent" for="load">35%</output> <span id="tempo"></span></p>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="play" class="button quiet" aria-pressed="false">Run</button>
+        <label for="load">Processor load</label>
+        <input type="range" id="load" min="0" max="100" value="35">
+      </div>
+
+      <div class="filmstrip" id="filmstrip" role="group" aria-label="The eight frames of one stride"></div>
+    </section>
+
+    <section class="solid split">
+      <div>
+        <h2>Turn the cat around</h2>
+        <p>The same pixel grid, built out in three dimensions. Drag it, or focus it and use the arrow keys. It runs at the load you set above.</p>
+      </div>
+      <canvas id="voxel" tabindex="0" role="img" aria-label="Three-dimensional voxel model of the running cat"></canvas>
+    </section>
+
+    <section id="demo">
+      <h2>See it in twenty seconds</h2>
+      <video id="video" controls preload="metadata" playsinline poster="../docs/media/zoomies-demo-poster.png">
+        <source src="../docs/media/zoomies-demo.mp4" type="video/mp4">
+        The demo video is at <a href="../docs/media/zoomies-demo.mp4">docs/media/zoomies-demo.mp4</a>.
+      </video>
+    </section>
+
+    <section id="panel" class="split">
+      <div>
+        <h2>Click it for the numbers</h2>
+        <p>Processor with a 60-second graph, memory, storage, battery and network. The panel refreshes once a second, and only while it is open. The values shown here are samples.</p>
+        <fieldset class="switch">
+          <legend>Appearance</legend>
+          <label><input type="radio" name="appearance" value="dark" checked> Dark</label>
+          <label><input type="radio" name="appearance" value="light"> Light</label>
+        </fieldset>
+      </div>
+      <img id="shot" class="shot" src="../docs/images/menu-en-dark.png" width="424" height="800" alt="The Zoomies panel in dark appearance">
+    </section>
+
+    <section>
+      <h2>Three runners, or your own</h2>
+      <p>Cat, dog and horse are drawn on a pixel grid after Muybridge's photographs. Each has its own tempo. A folder of PNG frames adds yours.</p>
+      <ul class="runners">
+        <li><canvas data-runner="cat" width="192" height="144" aria-hidden="true"></canvas><span>Cat</span></li>
+        <li><canvas data-runner="dog" width="192" height="144" aria-hidden="true"></canvas><span>Dog</span></li>
+        <li><canvas data-runner="horse" width="192" height="144" aria-hidden="true"></canvas><span>Horse</span></li>
+      </ul>
+    </section>
+
+    <section class="split">
+      <div>
+        <h2>Show your own metrics</h2>
+        <p>Put a small JSON file in the Metrics folder and it appears in the panel. Zoomies only reads these files. It never runs scripts.</p>
+        <p><a href="../docs/metrics-format.md">Read the metrics format</a></p>
+      </div>
+<pre tabindex="0"><code>{
+  "schemaVersion": 1,
+  "metrics": [
+    {
+      "id": "disk-used",
+      "title": "Disk used",
+      "value": 64,
+      "max": 100,
+      "unit": "%",
+      "updatedAt": "2026-12-28T09:00:00+05:00",
+      "ttl": 300
+    }
+  ]
+}</code></pre>
+    </section>
+
+    <section class="split">
+      <div>
+        <h2>Nothing leaves your Mac</h2>
+        <p>No telemetry and no network connections, with one optional exception: Show External IP, off by default, asks api.ipify.org for your address while the panel is open.</p>
+      </div>
+      <table>
+        <caption>Release build on an Apple M2 Pro, macOS 26</caption>
+        <tbody>
+          <tr><th scope="row">CPU, quiet system</th><td>0.22 %</td></tr>
+          <tr><th scope="row">CPU, heavy load</th><td>0.24 %</td></tr>
+          <tr><th scope="row">Memory footprint</th><td>12.3 MB</td></tr>
+          <tr><th scope="row">Download size</th><td>0.61 MB</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <ol>
+        <li>Download the zip from <a href="https://github.com/abylkhaiyrov/Zoomies/releases">Releases</a> and unzip it.</li>
+        <li>Move Zoomies.app to Applications.</li>
+        <li>Zoomies is not notarized, so right-click the app and choose Open. On macOS 15 and newer you can also use System Settings, Privacy &amp; Security, Open Anyway.</li>
+      </ol>
+      <p>Requires macOS 14 or newer, Apple Silicon or Intel.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>MIT license. Runner frames are original pixel drawings based on Eadweard Muybridge's public-domain photographs.</p>
+  </footer>
+</body>
+</html>

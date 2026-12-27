@@ -43,6 +43,9 @@ for appearance in light dark; do
     cp "$FRAMES/$name.png" "$OUT/$name.png"
 done
 
+capture --capture settings --name settings --appearance dark -AppleLanguages "(en)" -AppleLocale en_US
+cp "$FRAMES/settings.png" "$OUT/settings.png"
+
 capture --capture gif --name run --runner cat --appearance dark
 ffmpeg -v error -y -framerate 25 -i "$FRAMES/run/frame_%04d.png" \
     -vf "split[a][b];[a]palettegen=max_colors=24:stats_mode=diff[p];[b][p]paletteuse=dither=none" \
