@@ -5,13 +5,18 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Added
+- Settings show the runners as animated cards, and moving a speed slider previews the tempo.
 - Project page in `website/` with a load slider and a 3D voxel cat.
 - Demo video made with Remotion and a recorded tour of the project page in `docs/media/`.
 - `docs/architecture.md` describes the project layout.
 
 ### Changed
-- Panel sections are separated by hairlines and have more room; the processor graph no longer has a top grid line.
+- Redesigned panel: each section has an icon, a large value and a graph or usage bar, separated by hairlines.
+- Menu: Runner and Speed Source show the current choice; less frequent actions moved into a More submenu.
+- Settings are grouped into Runner, Frame duration and General.
 - App sources are grouped into `Menu`, `Panel`, `Settings` and `Support` folders.
 
 ## [1.1.0] - 2026-12-22
@@ -57,6 +62,7 @@ All notable changes to Zoomies are documented here. The format follows
 - No network access and no telemetry: everything is read from the system and from your own files, and stays on the Mac.
 - Built-in runners redrawn as original 10-frame gallop cycles.
 
-[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.2.0
 [1.1.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.1.0
 [1.0.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.0.0
