@@ -30,9 +30,11 @@ enum PanelTint: Equatable {
     }
 }
 
-struct PanelBar: Equatable {
-    var fraction: Double
-    var tint: PanelTint
+enum PanelGraph: Equatable {
+    case none
+    case processor([LoadHistory.Point], PanelTint)
+    case usage(Double, PanelTint)
+    case download([LoadHistory.Point])
 }
 
 struct PanelRow: Equatable {
@@ -46,9 +48,8 @@ struct PanelContent: Equatable {
     var symbol: String
     var title: String
     var value: String
-    var bar: PanelBar?
+    var graph: PanelGraph = .none
     var rows: [PanelRow]
-    var history: [LoadHistory.Point]?
     var buttonTitle: String?
 }
 
