@@ -1,0 +1,16 @@
+{
+  "name": "zoomies-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.jsx --public-dir=../docs/images",
+    "render": "remotion render src/index.jsx Demo ../docs/media/zoomies-demo.mp4 --public-dir=../docs/images --codec=h264 --crf=23 --muted",
+    "poster": "remotion still src/index.jsx Demo ../docs/media/zoomies-demo-poster.png --public-dir=../docs/images --frame=150"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.551"
+  }
+}

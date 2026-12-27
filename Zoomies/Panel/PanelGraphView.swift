@@ -91,7 +91,7 @@ final class PanelGraphView: NSView {
 
     private func drawGrid(in area: NSRect) {
         let grid = NSBezierPath()
-        for y in [area.minY, area.midY, area.maxY] {
+        for y in [area.midY, area.maxY] {
             grid.move(to: NSPoint(x: area.minX, y: y))
             grid.line(to: NSPoint(x: area.maxX, y: y))
         }

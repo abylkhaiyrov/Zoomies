@@ -4,7 +4,7 @@ import AppKit
 final class PanelSectionView: NSView {
     static let width: CGFloat = 368
     private static let inset: CGFloat = 16
-    private static let padding: CGFloat = 6
+    private static let padding: CGFloat = 8
     private static let buttonHeight: CGFloat = 24
 
     private let header = PanelHeaderView()
@@ -15,6 +15,7 @@ final class PanelSectionView: NSView {
     private var highlighted = false
 
     var onButton: (() -> Void)?
+    var showsSeparator = false
 
     override var isFlipped: Bool { true }
 
@@ -121,6 +122,9 @@ final class PanelSectionView: NSView {
         if highlighted {
             NSColor.selectedContentBackgroundColor.setFill()
             NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 1), xRadius: 6, yRadius: 6).fill()
+        } else if showsSeparator {
+            NSColor.separatorColor.setFill()
+            NSRect(x: Self.inset, y: 0, width: bodyWidth, height: 1).fill()
         }
     }
 

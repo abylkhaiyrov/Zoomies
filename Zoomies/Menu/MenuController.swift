@@ -24,6 +24,10 @@ final class MenuController: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
     }
 
+    #if DEBUG
+    func demoOpenSettings() { actions.openSettings() }
+    #endif
+
     func menuWillOpen(_ menu: NSMenu) {
         isOpen = true
         actions.menuVisibilityChanged(isOpen: true)
@@ -61,10 +65,14 @@ final class MenuController: NSObject, NSMenuDelegate {
             return (section, content)
         }
         refreshSystemItems()
+        for (section, _) in systemItems.dropFirst() {
+            (section.view as? PanelSectionView)?.showsSeparator = true
+        }
 
         let metrics = item("", #selector(openFolder))
         menu.addItem(metrics)
         let view = updateSection(metrics, content: metricsContent())
+        view.showsSeparator = true
         view.onButton = { [weak self] in
             self?.menu.cancelTracking()
             self?.actions.showMetricsHelp()

@@ -5,6 +5,15 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Project page in `website/` with a load slider and a 3D voxel cat.
+- Demo video made with Remotion and a recorded tour of the project page in `docs/media/`.
+- `docs/architecture.md` describes the project layout.
+
+### Changed
+- Panel sections are separated by hairlines and have more room; the processor graph no longer has a top grid line.
+- App sources are grouped into `Menu`, `Panel`, `Settings` and `Support` folders.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

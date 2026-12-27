@@ -9,6 +9,15 @@ A pixel runner in your Mac's menu bar: the harder your Mac works, the faster it 
 
 ![A cat running in the menu bar, speeding up from 5% to 100% load and back](docs/images/zoomies-running.gif)
 
+## Video
+
+[Watch the 20-second demo](docs/media/zoomies-demo.mp4).
+
+A tour of the [project page](website/index.html), which has a load slider and a 3D cat
+([MP4](docs/media/website-tour.mp4)):
+
+![A tour of the Zoomies project page](docs/media/website-tour.gif)
+
 ## Features
 
 - **Three runners** (cat, dog, horse), drawn on a pixel grid after Muybridge's photographs. Each has its own tempo.
@@ -98,7 +107,8 @@ open build/Build/Products/Release/Zoomies.app
 
 Tests: `cd Packages/ZoomiesCore && swift test`. Debug builds accept `--demo` (made-up values, nothing real is read or
 written); `scripts/demo-images.sh` uses it for the pictures in `docs/images/`. The runner art is described in
-[docs/runner-art.md](docs/runner-art.md).
+[docs/runner-art.md](docs/runner-art.md). The folders, the project page and the video are
+described in [docs/architecture.md](docs/architecture.md).
 
 ## License
 

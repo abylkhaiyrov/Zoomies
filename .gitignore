@@ -6,3 +6,5 @@ DerivedData/
 xcuserdata/
 *.dSYM
 graphify-out/
+node_modules/
+.playwright-cli/
