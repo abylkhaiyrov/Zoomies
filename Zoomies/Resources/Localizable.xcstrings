@@ -612,25 +612,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fastest frame (full load)"
+            "value": "At full load"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotograma más rápido (carga total)"
+            "value": "A plena carga"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Самый быстрый кадр (полная нагрузка)"
+            "value": "При полной нагрузке"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最快帧（满载）"
+            "value": "满载时"
           }
         }
       }
@@ -1569,25 +1569,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slowest frame (idle)"
+            "value": "At low load"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotograma más lento (reposo)"
+            "value": "Con poca carga"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Самый медленный кадр (простой)"
+            "value": "При низкой нагрузке"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最慢帧（空闲）"
+            "value": "低负载时"
           }
         }
       }
@@ -1598,25 +1598,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speed"
+            "value": "Frame duration"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Velocidad"
+            "value": "Duración del fotograma"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Скорость"
+            "value": "Длительность кадра"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "速度"
+            "value": "帧时长"
           }
         }
       }
@@ -2806,6 +2806,122 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有帧合计超过 100 KB"
+          }
+        }
+      }
+    },
+    "General": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основные"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用"
+          }
+        }
+      }
+    },
+    "More": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      }
+    },
+    "Last 60 seconds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 60 seconds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 60 segundos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За 60 секунд"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去 60 秒"
+          }
+        }
+      }
+    },
+    "Download": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarga"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приём"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载"
           }
         }
       }

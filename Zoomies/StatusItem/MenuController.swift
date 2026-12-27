@@ -7,12 +7,13 @@ final class MenuController: NSObject, NSMenuDelegate {
     private unowned let actions: any StatusItemActions
     private unowned let data: any StatusItemDataSource
 
-    private var cpuView: PanelSectionView?
-    private var memoryView: PanelSectionView?
-    private var storageView: PanelSectionView?
-    private var batteryView: PanelSectionView?
-    private var networkView: PanelSectionView?
-    private var metricsView: PanelSectionView?
+    private var systemItems: [(item: NSMenuItem, content: (PanelSnapshot) -> PanelContent?)] = []
+    private var metricsItem: NSMenuItem?
+    private let errorsItem = NSMenuItem()
+    private let sourceItem = NSMenuItem()
+    private var metricIssues: [MetricsIssue] = []
+    private var sourceChoices: [SpeedSourceChoice] = []
+    private weak var highlightedSection: PanelSectionView?
     private var isOpen = false
 
     init(actions: any StatusItemActions, data: any StatusItemDataSource) {
@@ -30,12 +31,9 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     func menuDidClose(_ menu: NSMenu) {
         isOpen = false
-        cpuView = nil
-        memoryView = nil
-        storageView = nil
-        batteryView = nil
-        networkView = nil
-        metricsView = nil
+        systemItems.removeAll()
+        highlightedSection = nil
+        metricsItem = nil
         actions.menuVisibilityChanged(isOpen: false)
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
@@ -45,93 +43,152 @@ final class MenuController: NSObject, NSMenuDelegate {
         }
     }
 
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        highlightedSection?.setHighlighted(false)
+        highlightedSection = item?.view as? PanelSectionView
+        highlightedSection?.setHighlighted(true)
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let snapshot = data.panelSnapshot()
+        let sections: [(PanelSnapshot) -> PanelContent?] = [
+            PanelContentBuilder.cpu, PanelContentBuilder.memory, PanelContentBuilder.storage,
+            PanelContentBuilder.battery, PanelContentBuilder.network,
+        ]
+        systemItems = sections.map { content in
+            let section = item("", #selector(openActivityMonitor))
+            menu.addItem(section)
+            return (section, content)
+        }
+        refreshSystemItems()
 
-        cpuView = addSection(PanelContentBuilder.cpu(snapshot), #selector(openActivityMonitor))
-        memoryView = addSection(PanelContentBuilder.memory(snapshot), #selector(openActivityMonitor))
-        storageView = addSection(PanelContentBuilder.storage(snapshot), #selector(openActivityMonitor))
-        batteryView = PanelContentBuilder.battery(snapshot).map { addSection($0, #selector(openActivityMonitor)) }
-        networkView = addSection(PanelContentBuilder.network(snapshot), #selector(openActivityMonitor))
-        metricsView = addSection(
-            PanelContentBuilder.metrics(data.customMetrics, now: Date(), sourceReset: data.speedSourceWasReset),
-            #selector(openFolder))
-        metricsView?.onButton = { [weak self] in
+        let metrics = item("", #selector(openFolder))
+        menu.addItem(metrics)
+        let view = updateSection(metrics, content: metricsContent())
+        view.onButton = { [weak self] in
             self?.menu.cancelTracking()
             self?.actions.showMetricsHelp()
         }
-        addMetricErrors()
+        metricsItem = metrics
+        updateMetricErrors()
+        menu.addItem(errorsItem)
         menu.addItem(.separator())
         addActions()
     }
 
     func refresh() {
         guard isOpen else { return }
+        refreshSystemItems()
+        if let metricsItem {
+            updateSection(metricsItem, content: metricsContent())
+        }
+    }
+
+    private func refreshSystemItems() {
         let snapshot = data.panelSnapshot()
-        cpuView?.update(PanelContentBuilder.cpu(snapshot))
-        memoryView?.update(PanelContentBuilder.memory(snapshot))
-        storageView?.update(PanelContentBuilder.storage(snapshot))
-        if let content = PanelContentBuilder.battery(snapshot) { batteryView?.update(content) }
-        networkView?.update(PanelContentBuilder.network(snapshot))
-        refreshMetrics()
+        for (item, build) in systemItems {
+            guard let content = build(snapshot) else {
+                item.isHidden = true
+                continue
+            }
+            updateSection(item, content: content)
+            item.isHidden = false
+        }
+    }
+
+    private func metricsContent() -> PanelContent {
+        PanelContentBuilder.metrics(data.customMetrics, now: Date(), sourceReset: data.speedSourceWasReset)
     }
 
     func refreshMetrics() {
-        guard isOpen else { return }
-        metricsView?.update(
-            PanelContentBuilder.metrics(data.customMetrics, now: Date(), sourceReset: data.speedSourceWasReset))
+        guard isOpen, let metricsItem else { return }
+        updateSection(metricsItem, content: metricsContent())
+        if metricIssues != data.customMetrics.issues {
+            updateMetricErrors()
+        }
+        let choices = Localized.speedSources(metrics: data.customMetrics.metrics)
+        if choices != sourceChoices {
+            updateSourceMenu(choices)
+        }
     }
 
-    private func addSection(_ content: PanelContent, _ action: Selector) -> PanelSectionView {
-        let view = PanelSectionView(content: content, actionable: true)
-        let item = NSMenuItem(title: content.title, action: action, keyEquivalent: "")
-        item.target = self
-        item.view = view
-        item.toolTip = content.title
-        menu.addItem(item)
+    @discardableResult
+    private func updateSection(_ item: NSMenuItem, content: PanelContent) -> PanelSectionView {
+        let view: PanelSectionView
+        if let existing = item.view as? PanelSectionView {
+            view = existing
+            let previousHeight = view.frame.height
+            view.update(content)
+            if previousHeight != view.frame.height {
+                item.view = nil
+                item.view = view
+            }
+        } else {
+            view = PanelSectionView(content: content)
+            item.view = view
+        }
+        let summary = view.accessibilityLabel() ?? content.title
+        if item.title != summary { item.title = summary }
         return view
     }
 
-    private func addMetricErrors() {
-        let issues = data.customMetrics.issues
-        guard !issues.isEmpty else { return }
-        let errors = NSMenuItem(title: String(localized: "\(issues.count) errors"), action: nil, keyEquivalent: "")
+    private func updateMetricErrors() {
+        metricIssues = data.customMetrics.issues
+        errorsItem.isHidden = metricIssues.isEmpty
+        guard !metricIssues.isEmpty else {
+            errorsItem.submenu = nil
+            return
+        }
+        errorsItem.title = String(localized: "\(metricIssues.count) errors")
         let submenu = NSMenu()
-        for issue in issues {
+        for issue in metricIssues {
             let reason = Localized.reason(for: issue.error)
             let item = NSMenuItem(title: String(localized: "\(issue.file): \(reason)"), action: nil, keyEquivalent: "")
             item.isEnabled = false
             submenu.addItem(item)
         }
-        errors.submenu = submenu
-        menu.addItem(errors)
+        errorsItem.submenu = submenu
     }
 
     private func addActions() {
         menu.addItem(runnerMenuItem())
-        menu.addItem(sourceMenuItem())
+        updateSourceMenu(Localized.speedSources(metrics: data.customMetrics.metrics))
+        menu.addItem(sourceItem)
         let percent = item(String(localized: "Show Percentage"), #selector(togglePercent))
         percent.state = data.settings.showPercent ? .on : .off
         menu.addItem(percent)
-        menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
-        menu.addItem(item(String(localized: "Open Zoomies Folder"), #selector(openFolder)))
-        menu.addItem(item(String(localized: "Open Activity Monitor"), #selector(openActivityMonitor)))
+        menu.addItem(
+            item(
+                String(localized: "Open Activity Monitor"), #selector(openActivityMonitor), symbol: "waveform.path.ecg")
+        )
+        menu.addItem(.separator())
+        menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ",", symbol: "gearshape"))
+        menu.addItem(moreMenuItem())
+        menu.addItem(item(String(localized: "Quit Zoomies"), #selector(quit), key: "q", symbol: "power"))
+    }
+
+    private func moreMenuItem() -> NSMenuItem {
+        let parent = NSMenuItem(title: String(localized: "More"), action: nil, keyEquivalent: "")
+        parent.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: nil)
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        submenu.addItem(item(String(localized: "Open Zoomies Folder"), #selector(openFolder), symbol: "folder"))
         let login = item(String(localized: "Launch at Login"), #selector(toggleLogin))
         login.state = data.launchAtLoginEnabled ? .on : .off
         login.isEnabled = data.launchAtLoginAvailable
-        menu.addItem(login)
+        submenu.addItem(login)
         if !data.launchAtLoginAvailable {
             let hint = NSMenuItem(
                 title: String(localized: "Move Zoomies to the Applications folder"), action: nil, keyEquivalent: "")
             hint.isEnabled = false
             hint.indentationLevel = 1
-            menu.addItem(hint)
+            submenu.addItem(hint)
         }
-        menu.addItem(.separator())
-        menu.addItem(item(String(localized: "About Zoomies"), #selector(about)))
-        menu.addItem(item(String(localized: "Report a Problem"), #selector(reportProblem)))
-        menu.addItem(item(String(localized: "Quit Zoomies"), #selector(quit), key: "q"))
+        submenu.addItem(.separator())
+        submenu.addItem(item(String(localized: "About Zoomies"), #selector(about), symbol: "info.circle"))
+        submenu.addItem(item(String(localized: "Report a Problem"), #selector(reportProblem), symbol: "bubble.left"))
+        parent.submenu = submenu
+        return parent
     }
 
     private func runnerMenuItem() -> NSMenuItem {
@@ -142,12 +199,17 @@ final class MenuController: NSObject, NSMenuDelegate {
             let runnerItem = NSMenuItem(title: name, action: #selector(selectRunner(_:)), keyEquivalent: "")
             runnerItem.target = self
             runnerItem.representedObject = entry.id
+            if entry.origin == .bundled {
+                runnerItem.image = RunnerImageLoader.preview(for: entry)
+            }
             if case .invalid(let issues) = entry.status {
                 runnerItem.action = nil
                 runnerItem.isEnabled = false
                 runnerItem.toolTip = Localized.reason(for: issues)
             } else if entry.id == data.settings.runnerID {
                 runnerItem.state = .on
+                parent.image = runnerItem.image ?? RunnerImageLoader.preview(for: entry)
+                parent.title = selectionTitle(parent.title, name: name)
             }
             submenu.addItem(runnerItem)
         }
@@ -155,29 +217,35 @@ final class MenuController: NSObject, NSMenuDelegate {
         return parent
     }
 
-    private func sourceMenuItem() -> NSMenuItem {
-        let parent = NSMenuItem(title: String(localized: "Speed Source"), action: nil, keyEquivalent: "")
+    private func updateSourceMenu(_ choices: [SpeedSourceChoice]) {
+        sourceChoices = choices
+        let title = String(localized: "Speed Source")
         let submenu = NSMenu()
         let current = data.settings.speedSource
-        var options: [(SpeedSourceKind, String)] = [
-            (.cpu, String(localized: "CPU")), (.memory, String(localized: "Memory")),
-        ]
-        for metric in data.customMetrics.metrics where metric.max != nil {
-            options.append((.custom(id: metric.id), metric.title))
+        sourceItem.title = title
+        sourceItem.image = NSImage(systemSymbolName: "speedometer", accessibilityDescription: nil)
+        for choice in choices {
+            if choice.source == current {
+                sourceItem.title = selectionTitle(title, name: choice.title)
+            }
+            let option = item(choice.title, #selector(selectSource(_:)))
+            option.representedObject = choice.id
+            option.state = choice.source == current ? .on : .off
+            submenu.addItem(option)
         }
-        for (source, title) in options {
-            let sourceItem = NSMenuItem(title: title, action: #selector(selectSource(_:)), keyEquivalent: "")
-            sourceItem.target = self
-            sourceItem.representedObject = source.rawValue
-            sourceItem.state = source == current ? .on : .off
-            submenu.addItem(sourceItem)
-        }
-        parent.submenu = submenu
-        return parent
+        sourceItem.submenu = submenu
     }
 
-    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+    private func selectionTitle(_ title: String, name: String) -> String {
+        let shortName = name.count > 24 ? String(name.prefix(23)) + "…" : name
+        return String(localized: "\(title): \(shortName)")
+    }
+
+    private func item(_ title: String, _ action: Selector, key: String = "", symbol: String? = nil) -> NSMenuItem {
         let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        if let symbol {
+            menuItem.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
         menuItem.target = self
         return menuItem
     }

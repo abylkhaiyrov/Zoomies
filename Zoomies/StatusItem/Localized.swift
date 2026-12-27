@@ -1,6 +1,13 @@
 import Foundation
 import ZoomiesCore
 
+struct SpeedSourceChoice: Identifiable, Equatable {
+    let source: SpeedSourceKind
+    let title: String
+
+    var id: String { source.rawValue }
+}
+
 enum Localized {
     static func reason(for issue: RunnerIssue) -> String {
         switch issue {
@@ -38,6 +45,17 @@ enum Localized {
         case .tooManyMetrics: String(localized: "More than 20 metrics in total")
         case .duplicateID(let id): String(localized: "Duplicate metric id “\(id)”")
         }
+    }
+
+    static func speedSources(metrics: [CustomMetric]) -> [SpeedSourceChoice] {
+        var sources = [
+            SpeedSourceChoice(source: .cpu, title: sourceName(.cpu, metrics: metrics)),
+            SpeedSourceChoice(source: .memory, title: sourceName(.memory, metrics: metrics)),
+        ]
+        for metric in metrics where metric.max != nil {
+            sources.append(SpeedSourceChoice(source: .custom(id: metric.id), title: metric.title))
+        }
+        return sources
     }
 
     static func sourceName(_ source: SpeedSourceKind, metrics: [CustomMetric]) -> String {

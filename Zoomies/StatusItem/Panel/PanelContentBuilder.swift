@@ -13,8 +13,10 @@ enum PanelContentBuilder {
     }
 
     private static func rate(_ bytesPerSecond: Double?) -> String {
-        guard let bytesPerSecond else { return unknown }
-        let text = Int64(bytesPerSecond.rounded()).formatted(.byteCount(style: .file))
+        guard let bytesPerSecond, bytesPerSecond >= 0, let bytes = Int64(exactly: bytesPerSecond.rounded()) else {
+            return unknown
+        }
+        let text = bytes.formatted(.byteCount(style: .file))
         return String(localized: "\(text)/s")
     }
 
@@ -23,20 +25,18 @@ enum PanelContentBuilder {
         return PanelContent(
             symbol: "cpu", title: String(localized: "Processor"),
             value: breakdown.map { percent($0.busy) } ?? unknown,
-            bar: breakdown.map { PanelBar(fraction: $0.busy, tint: PanelTint(UsageLevel.forUsage($0.busy))) },
+            graph: .processor(snapshot.cpuHistory, PanelTint(UsageLevel.forUsage(breakdown?.busy ?? 0))),
             rows: [
                 PanelRow(label: String(localized: "System"), value: breakdown.map { percent($0.system) } ?? unknown),
                 PanelRow(label: String(localized: "User"), value: breakdown.map { percent($0.user) } ?? unknown),
                 PanelRow(label: String(localized: "Free"), value: breakdown.map { percent($0.idle) } ?? unknown),
-            ],
-            history: snapshot.cpuHistory)
+            ])
     }
 
     static func memory(_ snapshot: PanelSnapshot) -> PanelContent {
         guard let memory = snapshot.memory else {
             return PanelContent(
-                symbol: "memorychip", title: String(localized: "Memory"), value: unknown, bar: nil, rows: [],
-                history: nil)
+                symbol: "memorychip", title: String(localized: "Memory"), value: unknown, rows: [])
         }
         let pressure: String
         switch memory.pressure {
@@ -46,28 +46,26 @@ enum PanelContentBuilder {
         }
         return PanelContent(
             symbol: "memorychip", title: String(localized: "Memory"), value: percent(memory.fraction),
-            bar: PanelBar(fraction: memory.fraction, tint: PanelTint(memory.pressure)),
+            graph: .usage(memory.fraction, PanelTint(memory.pressure)),
             rows: [
                 PanelRow(label: String(localized: "Memory pressure"), value: pressure),
                 PanelRow(label: String(localized: "App memory"), value: memoryBytes(memory.app)),
                 PanelRow(label: String(localized: "Wired"), value: memoryBytes(memory.wired)),
                 PanelRow(label: String(localized: "Compressed"), value: memoryBytes(memory.compressed)),
-            ], history: nil)
+            ])
     }
 
     static func storage(_ snapshot: PanelSnapshot) -> PanelContent {
         guard let storage = snapshot.storage else {
             return PanelContent(
-                symbol: "internaldrive", title: String(localized: "Storage"), value: unknown, bar: nil, rows: [],
-                history: nil)
+                symbol: "internaldrive", title: String(localized: "Storage"), value: unknown, rows: [])
         }
         let used = storage.used.formatted(.byteCount(style: .file))
         let total = storage.total.formatted(.byteCount(style: .file))
         return PanelContent(
             symbol: "internaldrive", title: String(localized: "Storage"), value: percent(storage.fraction),
-            bar: PanelBar(fraction: storage.fraction, tint: PanelTint(UsageLevel.forUsage(storage.fraction))),
-            rows: [PanelRow(label: String(localized: "Used"), value: String(localized: "\(used) of \(total)"))],
-            history: nil)
+            graph: .usage(storage.fraction, PanelTint(UsageLevel.forUsage(storage.fraction))),
+            rows: [PanelRow(label: String(localized: "Used"), value: String(localized: "\(used) of \(total)"))])
     }
 
     static func battery(_ snapshot: PanelSnapshot) -> PanelContent? {
@@ -113,14 +111,14 @@ enum PanelContentBuilder {
         let tint: PanelTint = charging ? .good : PanelTint(UsageLevel.forCharge(fraction))
         return PanelContent(
             symbol: charging ? "battery.100percent.bolt" : "battery.100percent", title: String(localized: "Battery"),
-            value: percent(fraction), bar: PanelBar(fraction: fraction, tint: tint), rows: rows, history: nil)
+            value: percent(fraction), graph: .usage(fraction, tint), rows: rows)
     }
 
     static func network(_ snapshot: PanelSnapshot) -> PanelContent {
         guard let network = snapshot.network else {
             return PanelContent(
-                symbol: "network.slash", title: String(localized: "Network"), value: unknown, bar: nil,
-                rows: [PanelRow(label: String(localized: "No connection"), value: "", dimmed: true)], history: nil)
+                symbol: "network.slash", title: String(localized: "Network"), value: unknown,
+                rows: [PanelRow(label: String(localized: "No connection"), value: "", dimmed: true)])
         }
         let kind: String
         switch network.kind {
@@ -129,8 +127,8 @@ enum PanelContentBuilder {
         case .other: kind = network.displayName
         }
         var rows = [
-            PanelRow(label: String(localized: "Connection"), value: kind),
-            PanelRow(label: String(localized: "Interface"), value: network.interface),
+            PanelRow(label: String(localized: "Upload"), value: rate(network.rate?.upload)),
+            PanelRow(label: String(localized: "Connection"), value: "\(kind) (\(network.interface))"),
             PanelRow(label: String(localized: "Local IP (router network)"), value: network.address),
         ]
         if let external = snapshot.externalIP {
@@ -143,10 +141,9 @@ enum PanelContentBuilder {
             rows.append(
                 PanelRow(label: String(localized: "External IP"), value: text, dimmed: external == .unavailable))
         }
-        rows.append(PanelRow(label: String(localized: "Upload"), value: rate(network.rate?.upload)))
         return PanelContent(
-            symbol: "network", title: String(localized: "Network"), value: rate(network.rate?.download), bar: nil,
-            rows: rows, history: RateGraph.normalized(snapshot.networkHistory))
+            symbol: "network", title: String(localized: "Network"), value: rate(network.rate?.download),
+            graph: .download(RateGraph.normalized(snapshot.networkHistory)), rows: rows)
     }
 
     static func metrics(_ snapshot: MetricsSnapshot, now: Date, sourceReset: Bool = false) -> PanelContent {
@@ -175,7 +172,7 @@ enum PanelContentBuilder {
             buttonTitle = String(localized: "How to add a metric")
         }
         return PanelContent(
-            symbol: "chart.bar.xaxis", title: String(localized: "My Metrics"), value: "", bar: nil, rows: rows,
-            history: nil, buttonTitle: buttonTitle)
+            symbol: "chart.bar.xaxis", title: String(localized: "My Metrics"), value: "", rows: rows,
+            buttonTitle: buttonTitle)
     }
 }
