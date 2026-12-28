@@ -22,6 +22,7 @@ protocol StatusItemDataSource: AnyObject {
     var settings: AppSettings { get }
     var runnerCatalog: RunnerCatalog { get }
     var customMetrics: MetricsSnapshot { get }
+    var limitAccounts: [LimitAccount] { get }
     var launchAtLoginEnabled: Bool { get }
     var launchAtLoginAvailable: Bool { get }
     var speedSourceWasReset: Bool { get }
@@ -93,6 +94,10 @@ final class StatusItemController: FrameSink {
 
     func refreshMenu() {
         menuController.refresh()
+    }
+
+    func refreshMenuLimits() {
+        menuController.refreshAllLimits()
     }
 
     func refreshMenuMetrics() {

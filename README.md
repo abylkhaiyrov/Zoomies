@@ -24,6 +24,8 @@ A tour of the [project page](website/index.html), which has a load slider and a 
 - **Honest speed.** The tempo follows the load on a perception curve and eases in and out; below 2 % the runner sits.
 - **A panel** with Processor (and a 60-second graph), Memory, Storage, Battery and Network, refreshed once a second only
   while it is open.
+- **AI limits** for Codex and Claude Code, several accounts side by side, with reset times. A limit can also drive the
+  runner's speed. See [AI limits](docs/ai-limits.md).
 - **Your own metrics** from small JSON files, and your own runners from folders of PNG frames, picked up without a restart.
 - **Four languages:** English, Russian, Spanish, Simplified Chinese.
 - **Auto-pause** during sleep and while the screen is locked.
@@ -68,8 +70,12 @@ mv "$tmp" "$DIR/disk.json"
 ## Privacy
 
 Zoomies reads system counters (CPU, memory, disk, battery, network byte counters) and the files in its own folder. It
-has no telemetry and makes no network connections, with one optional exception: **Show External IP** in Settings, off
-by default. When you turn it on and open the panel, Zoomies sends one HTTPS request to `api.ipify.org` (at most every 5
+has no telemetry. Network access comes only from three optional settings, all off by default.
+
+**Show Codex Limits** and **Show Claude Limits** run the `codex` and `claude` programs on your Mac, which ask OpenAI and
+Anthropic for your limits with the sign-in they already have. Zoomies never sees the tokens.
+
+**Show External IP** is in Settings. When you turn it on and open the panel, Zoomies sends one HTTPS request to `api.ipify.org` (at most every 5
 minutes, 3-second timeout) and shows the address it returns. That service can see your external IP address, as every
 website you visit does, and only while this setting is on. Nothing else leaves your Mac.
 

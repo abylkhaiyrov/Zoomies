@@ -16,6 +16,10 @@ final class SettingsStore {
         static let slow = "slowInterval"
         static let fast = "fastInterval"
         static let language = "language"
+        static let codexLimits = "showCodexLimits"
+        static let codexHomes = "codexHomes"
+        static let claudeLimits = "showClaudeLimits"
+        static let claudeHomes = "claudeHomes"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -34,7 +38,11 @@ final class SettingsStore {
             showPercent: defaults.object(forKey: Key.showPercent) as? Bool,
             slowInterval: intervals.slow,
             fastInterval: intervals.fast,
-            showExternalIP: defaults.object(forKey: Key.externalIP) as? Bool)
+            showExternalIP: defaults.object(forKey: Key.externalIP) as? Bool,
+            showCodexLimits: defaults.object(forKey: Key.codexLimits) as? Bool,
+            codexHomes: defaults.stringArray(forKey: Key.codexHomes),
+            showClaudeLimits: defaults.object(forKey: Key.claudeLimits) as? Bool,
+            claudeHomes: defaults.stringArray(forKey: Key.claudeHomes))
         if SettingsMigration.needsMigration(storedVersion: defaults.integer(forKey: Key.version)) {
             Log.settings.info("migrating settings to version \(AppSettings.currentVersion)")
             persist()
@@ -78,5 +86,9 @@ final class SettingsStore {
         defaults.set(settings.showExternalIP, forKey: Key.externalIP)
         defaults.set(settings.speedRange.slowInterval, forKey: Key.slow)
         defaults.set(settings.speedRange.fastInterval, forKey: Key.fast)
+        defaults.set(settings.showCodexLimits, forKey: Key.codexLimits)
+        defaults.set(settings.codexHomes, forKey: Key.codexHomes)
+        defaults.set(settings.showClaudeLimits, forKey: Key.claudeLimits)
+        defaults.set(settings.claudeHomes, forKey: Key.claudeHomes)
     }
 }

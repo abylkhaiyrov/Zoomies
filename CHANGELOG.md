@@ -5,6 +5,12 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
+### Added
+- AI Limits panel section: Codex and Claude Code usage for several accounts, with reset times.
+- A limit can be the speed source.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added
@@ -62,7 +68,8 @@ All notable changes to Zoomies are documented here. The format follows
 - No network access and no telemetry: everything is read from the system and from your own files, and stays on the Mac.
 - Built-in runners redrawn as original 10-frame gallop cycles.
 
-[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.3.0
 [1.2.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.2.0
 [1.1.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.1.0
 [1.0.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.0.0

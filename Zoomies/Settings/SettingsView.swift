@@ -15,6 +15,8 @@ struct SettingsView: View {
                 Toggle("Show Percentage", isOn: $model.showPercent)
             }
             speedSection
+            codexSection
+            claudeSection
             generalSection
         }
         .formStyle(.grouped)
@@ -35,6 +37,46 @@ struct SettingsView: View {
                 Button("Reset to Defaults", action: model.resetRange)
                     .controlSize(.small)
                     .disabled(model.settings.speedRange == SpeedRange())
+            }
+        }
+    }
+
+    private var codexSection: some View {
+        Section {
+            Toggle("Show Codex Limits", isOn: $model.showCodexLimits)
+            if model.showCodexLimits {
+                folderRows(model.settings.codexHomes)
+                Button("Add Codex Folder…") { model.addLimitFolder(.codex) }
+            }
+        } header: {
+            Text("Codex Limits")
+        } footer: {
+            Text("Reads limits through the Codex app on this Mac, which contacts OpenAI. Off by default.")
+        }
+    }
+
+    private var claudeSection: some View {
+        Section {
+            Toggle("Show Claude Limits", isOn: $model.showClaudeLimits)
+            if model.showClaudeLimits {
+                folderRows(model.settings.claudeHomes)
+                Button("Add Claude Folder…") { model.addLimitFolder(.claude) }
+            }
+        } header: {
+            Text("Claude Code Limits")
+        } footer: {
+            Text("Reads limits through Claude Code on this Mac, which contacts Anthropic. Off by default.")
+        }
+    }
+
+    private func folderRows(_ paths: [String]) -> some View {
+        ForEach(paths, id: \.self) { path in
+            LabeledContent {
+                Button("Remove") { model.removeLimitFolder(path) }
+            } label: {
+                Text(verbatim: (path as NSString).abbreviatingWithTildeInPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
         }
     }

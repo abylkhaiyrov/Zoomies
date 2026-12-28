@@ -31,6 +31,7 @@
 		85D7986FF44E1292DB470E0F /* PeriodicTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F162B3EBD21166A621FC /* PeriodicTimer.swift */; };
 		8F9841006E04B4BF7F3FC229 /* BatteryMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A38330094FEAC600604FFB8 /* BatteryMonitor.swift */; };
 		934B7D0CE49104DE6F30A90C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A3D82427538C2F362A9D6759 /* Assets.xcassets */; };
+		942206964697E37C56208CEF /* ClaudeUsageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BDE555278C789CADD8C7EA /* ClaudeUsageReader.swift */; };
 		9B721ACBEB964924CF4BCB6A /* PanelRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC889B3E7378155CBA2B555 /* PanelRowView.swift */; };
 		A3127988E354969612D48B1F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9950BBCF9E9026109BDF4080 /* Localizable.xcstrings */; };
 		A90418E0EE10F0EF8580FF30 /* StatusContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88D141BE899F7AF68CA46240 /* StatusContentView.swift */; };
@@ -44,8 +45,10 @@
 		D505184AAF110F87D63F30D2 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A327737F22C91C343BCFD4F9 /* SettingsWindowController.swift */; };
 		D5D2C4732C17FE05176340AF /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3202720DB07998224CA46EB1 /* DemoMode.swift */; };
 		E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FFA6ECBCEB7A16294E8F83 /* FileWatcher.swift */; };
+		F221AECD6E52C06FE48F1FE1 /* CodexLimitsReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36625AAF83142DA79EEB18DE /* CodexLimitsReader.swift */; };
 		F916FF4DEE52D48A5A3AC3B1 /* MetricsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DA86898F41B1F8C0002ECC /* MetricsService.swift */; };
 		F9638015C02202203FB3CBCF /* MenuController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E46E29CA72FB0E76E3CFAF16 /* MenuController.swift */; };
+		F9F25E1F11C429ABCDB1B016 /* LimitsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C13A8F67F1634114B41EE58 /* LimitsService.swift */; };
 		FC63879FC55E1B1D80B13889 /* RunnerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551941D260CC302247DA29A5 /* RunnerPicker.swift */; };
 		FCA88E837DF1F71834AB3FA7 /* DemoServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9276FA82F20BA075B524186E /* DemoServices.swift */; };
 /* End PBXBuildFile section */
@@ -57,6 +60,7 @@
 		216C813EF676AF2B2344CD7D /* DemoRendering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoRendering.swift; sourceTree = "<group>"; };
 		26903CA889ED96D14810F07B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		3202720DB07998224CA46EB1 /* DemoMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoMode.swift; sourceTree = "<group>"; };
+		36625AAF83142DA79EEB18DE /* CodexLimitsReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexLimitsReader.swift; sourceTree = "<group>"; };
 		4DD017D314F5B93752A4D4A6 /* Zoomies.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zoomies.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		528458FC1FAF972E7DDFDB6B /* Localized.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localized.swift; sourceTree = "<group>"; };
 		551941D260CC302247DA29A5 /* RunnerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerPicker.swift; sourceTree = "<group>"; };
@@ -65,7 +69,9 @@
 		5AC889B3E7378155CBA2B555 /* PanelRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelRowView.swift; sourceTree = "<group>"; };
 		6378E192556E2C8D6446D6F8 /* RunnerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerStore.swift; sourceTree = "<group>"; };
 		66C8E27E5115A608310389AC /* SystemProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemProbe.swift; sourceTree = "<group>"; };
+		6C13A8F67F1634114B41EE58 /* LimitsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitsService.swift; sourceTree = "<group>"; };
 		6CD606B7B6DD59216503A5BC /* AppPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPaths.swift; sourceTree = "<group>"; };
+		71BDE555278C789CADD8C7EA /* ClaudeUsageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeUsageReader.swift; sourceTree = "<group>"; };
 		83FFA6ECBCEB7A16294E8F83 /* FileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcher.swift; sourceTree = "<group>"; };
 		84AFB306F0599060749F6496 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		88D141BE899F7AF68CA46240 /* StatusContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusContentView.swift; sourceTree = "<group>"; };
@@ -131,9 +137,12 @@
 			children = (
 				6CD606B7B6DD59216503A5BC /* AppPaths.swift */,
 				9A38330094FEAC600604FFB8 /* BatteryMonitor.swift */,
+				71BDE555278C789CADD8C7EA /* ClaudeUsageReader.swift */,
+				36625AAF83142DA79EEB18DE /* CodexLimitsReader.swift */,
 				FB245F3C4161DCB056A1F6FC /* CustomMetricsStore.swift */,
 				BE377EFEBBBF0E1773050720 /* ExternalIPService.swift */,
 				83FFA6ECBCEB7A16294E8F83 /* FileWatcher.swift */,
+				6C13A8F67F1634114B41EE58 /* LimitsService.swift */,
 				C8A644091DB37220B4A9476C /* Log.swift */,
 				CDDF60862149D759CEAD654A /* LoginItemService.swift */,
 				F3DA86898F41B1F8C0002ECC /* MetricsService.swift */,
@@ -345,6 +354,8 @@
 				B1B926DCCAB2EFD311E98CED /* AppEnvironment.swift in Sources */,
 				C34E11387F432066C98146F9 /* AppPaths.swift in Sources */,
 				8F9841006E04B4BF7F3FC229 /* BatteryMonitor.swift in Sources */,
+				942206964697E37C56208CEF /* ClaudeUsageReader.swift in Sources */,
+				F221AECD6E52C06FE48F1FE1 /* CodexLimitsReader.swift in Sources */,
 				6A7F64CA123E7D5A4511A47D /* CustomMetricsStore.swift in Sources */,
 				601BC4777F9E5CFA48A82FCE /* DemoCapture.swift in Sources */,
 				21EC77FDC0179FA219C6A59D /* DemoData.swift in Sources */,
@@ -353,6 +364,7 @@
 				FCA88E837DF1F71834AB3FA7 /* DemoServices.swift in Sources */,
 				190EE8E2882EB0D110DBBB55 /* ExternalIPService.swift in Sources */,
 				E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */,
+				F9F25E1F11C429ABCDB1B016 /* LimitsService.swift in Sources */,
 				1FF81E4AF7E3AD7906C96B9C /* Localized.swift in Sources */,
 				BA26D4AF845538D84D0D00E5 /* Log.swift in Sources */,
 				0309A53CBB013588D056EF26 /* LoginItemService.swift in Sources */,
@@ -395,7 +407,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Zoomies/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.abylkhaiyrov.zoomies;
 				PRODUCT_NAME = Zoomies;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -416,7 +428,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Zoomies/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.abylkhaiyrov.zoomies;
 				PRODUCT_NAME = Zoomies;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;

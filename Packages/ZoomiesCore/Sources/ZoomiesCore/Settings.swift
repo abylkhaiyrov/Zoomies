@@ -7,21 +7,32 @@ public struct AppSettings: Sendable, Equatable {
     public var showPercent: Bool
     public var speedRange: SpeedRange
     public var showExternalIP: Bool
+    public var showCodexLimits: Bool
+    public var codexHomes: [String]
+    public var showClaudeLimits: Bool
+    public var claudeHomes: [String]
 
     public init(
         runnerID: String = defaultRunnerID, speedSource: SpeedSourceKind = .cpu,
-        showPercent: Bool = true, speedRange: SpeedRange = SpeedRange(), showExternalIP: Bool = false
+        showPercent: Bool = true, speedRange: SpeedRange = SpeedRange(), showExternalIP: Bool = false,
+        showCodexLimits: Bool = false, codexHomes: [String] = [],
+        showClaudeLimits: Bool = false, claudeHomes: [String] = []
     ) {
         self.runnerID = runnerID
         self.speedSource = speedSource
         self.showPercent = showPercent
         self.speedRange = speedRange
         self.showExternalIP = showExternalIP
+        self.showCodexLimits = showCodexLimits
+        self.codexHomes = codexHomes
+        self.showClaudeLimits = showClaudeLimits
+        self.claudeHomes = claudeHomes
     }
 
     public init(
         runnerID: String?, speedSource: String?, showPercent: Bool?, slowInterval: Double?,
-        fastInterval: Double?, showExternalIP: Bool? = nil
+        fastInterval: Double?, showExternalIP: Bool? = nil, showCodexLimits: Bool? = nil, codexHomes: [String]? = nil,
+        showClaudeLimits: Bool? = nil, claudeHomes: [String]? = nil
     ) {
         let runner = runnerID.flatMap { RunnerValidator.isValidID($0) ? $0 : nil }
         self.init(
@@ -31,7 +42,9 @@ public struct AppSettings: Sendable, Equatable {
             speedRange: SpeedRange(
                 slowInterval: slowInterval ?? SpeedRange.defaultSlow,
                 fastInterval: fastInterval ?? SpeedRange.defaultFast),
-            showExternalIP: showExternalIP ?? false)
+            showExternalIP: showExternalIP ?? false, showCodexLimits: showCodexLimits ?? false,
+            codexHomes: codexHomes ?? [], showClaudeLimits: showClaudeLimits ?? false,
+            claudeHomes: claudeHomes ?? [])
     }
 }
 
