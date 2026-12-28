@@ -59,3 +59,8 @@ The page repeats the tempo curve of `ZoomiesCore` in `website/main.js`, and the 
 
 `docs/media/website-tour.mp4` and its GIF are a screen recording of this page made with the Playwright CLI
 (`video-start`, `video-stop`). Record them again after changing the page.
+
+## AI limits
+
+See [ai-limits.md](ai-limits.md). Parsing lives in `ZoomiesCore/AILimits.swift`, reading in
+`Zoomies/Services/LimitsService.swift`, `CodexLimitsReader.swift` and `ClaudeUsageReader.swift`.

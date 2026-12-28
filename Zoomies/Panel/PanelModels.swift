@@ -42,6 +42,9 @@ struct PanelRow: Equatable {
     var value: String
     var indicator: PanelTint?
     var dimmed = false
+    var progress: Double?
+    var progressTint: PanelTint = .accent
+    var emphasized = false
 }
 
 struct PanelContent: Equatable {

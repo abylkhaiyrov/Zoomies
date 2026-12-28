@@ -146,6 +146,52 @@ enum PanelContentBuilder {
             graph: .download(RateGraph.normalized(snapshot.networkHistory)), rows: rows)
     }
 
+    static func limits(_ accounts: [LimitAccount], now: Date) -> PanelContent? {
+        guard !accounts.isEmpty else { return nil }
+        let tightest = accounts.compactMap { $0.load(at: now) }.max()
+        return PanelContent(
+            symbol: "gauge.with.dots.needle.50percent", title: String(localized: "AI Limits"),
+            value: tightest.map(percent) ?? unknown, rows: accounts.flatMap { limitRows($0, now: now) })
+    }
+
+    private static func limitRows(_ account: LimitAccount, now: Date) -> [PanelRow] {
+        let stale = account.isStale(at: now)
+        var status = ""
+        if account.problem == .toolMissing {
+            status =
+                account.provider == .codex
+                ? String(localized: "Codex app not found") : String(localized: "Claude Code not found")
+        } else if account.problem == .unavailable {
+            status = String(localized: "Could not read limits")
+        } else if stale, let updatedAt = account.updatedAt {
+            status = String(localized: "Updated \(span(now.timeIntervalSince(updatedAt))) ago")
+        } else if account.windows.isEmpty {
+            status = String(localized: "Loading…")
+        }
+        let title = [account.name, account.plan?.capitalized].compactMap { $0 }.joined(separator: " · ")
+        let heading = PanelRow(label: title, value: status, dimmed: true, emphasized: true)
+        return [heading]
+            + account.windows.map { window in
+                let label = String(localized: "\(span(Double(window.minutes) * 60)) window")
+                guard let used = window.usedFraction(at: now) else {
+                    return PanelRow(
+                        label: label, value: String(localized: "Reset, waiting for data"), dimmed: true, progress: 0)
+                }
+                var value = percent(used)
+                if let resetsAt = window.resetsAt {
+                    value = String(localized: "\(value) · resets in \(span(resetsAt.timeIntervalSince(now)))")
+                }
+                return PanelRow(
+                    label: label, value: value, dimmed: stale, progress: used,
+                    progressTint: PanelTint(UsageLevel.forUsage(used)))
+            }
+    }
+
+    private static func span(_ seconds: Double) -> String {
+        Duration.seconds(max(seconds, 60).rounded()).formatted(
+            .units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 2))
+    }
+
     static func metrics(_ snapshot: MetricsSnapshot, now: Date, sourceReset: Bool = false) -> PanelContent {
         var rows: [PanelRow] = snapshot.metrics.map { metric in
             let stale = metric.isStale(at: now)

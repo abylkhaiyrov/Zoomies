@@ -5,6 +5,10 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- AI Limits panel section: Codex and Claude Code usage for several accounts, with reset times.
+- A limit can be the speed source.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

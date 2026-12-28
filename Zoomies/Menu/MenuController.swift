@@ -9,6 +9,7 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     private var systemItems: [(item: NSMenuItem, content: (PanelSnapshot) -> PanelContent?)] = []
     private var metricsItem: NSMenuItem?
+    private var limitsItem: NSMenuItem?
     private let errorsItem = NSMenuItem()
     private let sourceItem = NSMenuItem()
     private var metricIssues: [MetricsIssue] = []
@@ -38,6 +39,7 @@ final class MenuController: NSObject, NSMenuDelegate {
         systemItems.removeAll()
         highlightedSection = nil
         metricsItem = nil
+        limitsItem = nil
         actions.menuVisibilityChanged(isOpen: false)
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
@@ -69,6 +71,11 @@ final class MenuController: NSObject, NSMenuDelegate {
             (section.view as? PanelSectionView)?.showsSeparator = true
         }
 
+        let limits = item("", #selector(openSettings))
+        menu.addItem(limits)
+        limitsItem = limits
+        refreshLimits()
+
         let metrics = item("", #selector(openFolder))
         menu.addItem(metrics)
         let view = updateSection(metrics, content: metricsContent())
@@ -87,6 +94,7 @@ final class MenuController: NSObject, NSMenuDelegate {
     func refresh() {
         guard isOpen else { return }
         refreshSystemItems()
+        refreshLimits()
         if let metricsItem {
             updateSection(metricsItem, content: metricsContent())
         }
@@ -104,6 +112,26 @@ final class MenuController: NSObject, NSMenuDelegate {
         }
     }
 
+    private func refreshLimits() {
+        guard let limitsItem else { return }
+        guard let content = PanelContentBuilder.limits(data.limitAccounts, now: Date()) else {
+            limitsItem.isHidden = true
+            return
+        }
+        updateSection(limitsItem, content: content).showsSeparator = true
+        limitsItem.isHidden = false
+    }
+
+    func refreshAllLimits() {
+        guard isOpen else { return }
+        refreshLimits()
+        updateSourceMenu(speedChoices())
+    }
+
+    private func speedChoices() -> [SpeedSourceChoice] {
+        Localized.speedSources(metrics: data.customMetrics.metrics, limits: data.limitAccounts)
+    }
+
     private func metricsContent() -> PanelContent {
         PanelContentBuilder.metrics(data.customMetrics, now: Date(), sourceReset: data.speedSourceWasReset)
     }
@@ -114,7 +142,7 @@ final class MenuController: NSObject, NSMenuDelegate {
         if metricIssues != data.customMetrics.issues {
             updateMetricErrors()
         }
-        let choices = Localized.speedSources(metrics: data.customMetrics.metrics)
+        let choices = speedChoices()
         if choices != sourceChoices {
             updateSourceMenu(choices)
         }
@@ -160,7 +188,7 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     private func addActions() {
         menu.addItem(runnerMenuItem())
-        updateSourceMenu(Localized.speedSources(metrics: data.customMetrics.metrics))
+        updateSourceMenu(speedChoices())
         menu.addItem(sourceItem)
         let percent = item(String(localized: "Show Percentage"), #selector(togglePercent))
         percent.state = data.settings.showPercent ? .on : .off

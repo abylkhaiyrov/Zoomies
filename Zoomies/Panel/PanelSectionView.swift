@@ -43,8 +43,8 @@ final class PanelSectionView: NSView {
         configureButton()
         updateColors()
         updateAccessibility()
-        let rowCount = inlineSpacing == nil ? rows.count : 1
-        var height = Self.padding * 2 + header.height + CGFloat(rowCount) * PanelRowView.height
+        let rowsHeight = inlineSpacing == nil ? rows.reduce(0) { $0 + $1.rowHeight } : PanelRowView.height
+        var height = Self.padding * 2 + header.height + rowsHeight
         if actionButton != nil { height += Self.buttonHeight + 4 }
         if frame.height != height {
             setFrameSize(NSSize(width: frame.width, height: height))
@@ -144,9 +144,8 @@ final class PanelSectionView: NSView {
             y += PanelRowView.height
         } else {
             for row in rows {
-                row.frame = NSRect(
-                    x: start, y: y, width: bounds.width - start - Self.inset, height: PanelRowView.height)
-                y += PanelRowView.height
+                row.frame = NSRect(x: start, y: y, width: bounds.width - start - Self.inset, height: row.rowHeight)
+                y += row.rowHeight
             }
         }
         if let actionButton {

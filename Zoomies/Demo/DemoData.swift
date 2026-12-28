@@ -29,6 +29,21 @@ enum DemoData {
 
     private static let gibibyte: UInt64 = 1_073_741_824
 
+    static func limits(now: Date = Date()) -> [LimitAccount] {
+        guard !CommandLine.arguments.contains("--no-limits") else { return [] }
+        func window(_ minutes: Int, _ used: Double, _ resetsIn: Double) -> LimitWindow {
+            LimitWindow(minutes: minutes, usedPercent: used, resetsAt: now.addingTimeInterval(resetsIn))
+        }
+        return [
+            LimitAccount(
+                id: "codex", provider: .codex, name: "Codex", plan: "plus",
+                windows: [window(300, 34, 9_000), window(10_080, 61, 290_000)], updatedAt: now),
+            LimitAccount(
+                id: "claude", provider: .claude, name: "Claude",
+                windows: [window(300, 86, 4_200), window(10_080, 42, 180_000)], updatedAt: now),
+        ]
+    }
+
     static func networkHistory() -> [LoadHistory.Point] {
         (0..<60).map { second in
             let phase = Double(second) / 7

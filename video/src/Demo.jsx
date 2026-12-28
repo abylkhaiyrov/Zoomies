@@ -74,7 +74,7 @@ export const Demo = () => (
       <MenuBar />
     </Sequence>
     <Sequence from={210} durationInFrames={180}>
-      <Shot file="menu-en-dark.png" width={368} title="Click it for the numbers" note="Processor, memory, storage, battery, network and your own metrics. Sample values." />
+      <Shot file="menu-en-dark.png" width={290} title="Click it for the numbers" note="Processor, memory, network, AI limits and your own metrics. Sample values." />
     </Sequence>
     <Sequence from={390} durationInFrames={105}>
       <Shot file="settings.png" width={520} title="Pick a runner and its speed" note="Cat, dog, horse, or your own PNG frames." />

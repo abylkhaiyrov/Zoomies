@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sourceResetShown = false
     private let externalIP = ExternalIPService()
     private var samplingCPU = false
+    private lazy var limits = LimitsService(paths: paths)
 
     override init() {
         let environment = AppEnvironment.make()
@@ -69,6 +70,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { [weak self] in for await catalog in catalogs { self?.handle(catalog) } },
             Task { [weak self] in for await snapshot in snapshots { self?.handle(snapshot) } },
         ]
+        limits.onChange = { [weak self] in self?.limitsChanged() }
+        #if DEBUG
+        let readsLimits = !DemoMode.isEnabled
+        #else
+        let readsLimits = true
+        #endif
+        if readsLimits { configureLimits(settingsStore.settings) }
         runnerStore.start()
         customStore.start()
         updateSourceName()
@@ -92,8 +100,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if source == .memory, let load = metricsService.sampleMemoryLoad() {
             inputs.memory = load
         }
+        if case .limit = source { updateLimitInputs() }
         refreshLoad()
         if menuOpen { statusItemController?.refreshMenu() }
+    }
+
+    private func configureLimits(_ settings: AppSettings) {
+        limits.configure(
+            codex: settings.showCodexLimits ? settings.codexHomes : nil,
+            claude: settings.showClaudeLimits ? settings.claudeHomes : nil)
+    }
+
+    private func updateLimitInputs() {
+        let now = Date()
+        inputs.limits = Dictionary(
+            limitAccounts.compactMap { account in account.load(at: now).map { (account.id, $0) } },
+            uniquingKeysWith: max)
+    }
+
+    private func limitsChanged() {
+        updateLimitInputs()
+        resetMissingLimitSource()
+        updateSourceName()
+        refreshLoad()
+        settingsWindow.refresh()
+        if menuOpen { statusItemController?.refreshMenuLimits() }
+    }
+
+    private func resetMissingLimitSource() {
+        guard
+            let replacement = SpeedSourceResolver.replacement(
+                for: settingsStore.settings.speedSource, limitIDs: limitAccounts.map(\.id))
+        else { return }
+        Log.settings.notice("speed source limit is gone, switching to cpu")
+        settingsStore.update { $0.speedSource = replacement }
     }
 
     private func resumeSampling() {
@@ -128,6 +168,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func settingsChanged(_ settings: AppSettings) {
         if !settings.showExternalIP { externalIP.reset() }
         engine.setRange(settings.speedRange)
+        #if DEBUG
+        if !DemoMode.isEnabled { configureLimits(settings) }
+        #else
+        configureLimits(settings)
+        #endif
+        updateLimitInputs()
         statusItemController?.setShowPercent(settings.showPercent)
         applyRunner()
         updateSourceName()
@@ -143,7 +189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateSourceName() {
-        sourceName = Localized.sourceName(settingsStore.settings.speedSource, metrics: custom.metrics)
+        sourceName = Localized.sourceName(
+            settingsStore.settings.speedSource, metrics: custom.metrics, limits: limitAccounts)
     }
 
     private func updatePolling() {
@@ -156,6 +203,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             interval = 1
         } else if source == .memory {
             interval = 2
+        } else if case .limit = source {
+            interval = 5
         } else {
             interval = 0
         }
@@ -169,6 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.engine.notice("resumed")
         }
         engine.setPaused(reasons.isPaused)
+        limits.isPaused = reasons.isPaused
     }
 
     private func applyRunner() {
@@ -216,6 +266,12 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     var runnerCatalog: RunnerCatalog { catalog }
     var customMetrics: MetricsSnapshot { custom }
     var speedSourceWasReset: Bool { sourceResetPending }
+    var limitAccounts: [LimitAccount] {
+        #if DEBUG
+        if DemoMode.isEnabled { return DemoData.limits() }
+        #endif
+        return limits.accounts
+    }
     var launchAtLoginAvailable: Bool {
         #if DEBUG
         if DemoMode.isEnabled { return true }
@@ -254,6 +310,37 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     func setSpeedRange(_ range: SpeedRange) { settingsStore.update { $0.speedRange = range } }
     func setShowExternalIP(_ show: Bool) { settingsStore.update { $0.showExternalIP = show } }
 
+    func setShowCodexLimits(_ show: Bool) { settingsStore.update { $0.showCodexLimits = show } }
+
+    func setShowClaudeLimits(_ show: Bool) { settingsStore.update { $0.showClaudeLimits = show } }
+
+    func addLimitFolder(_ provider: LimitProvider) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.showsHiddenFiles = true
+        panel.message =
+            switch provider {
+            case .codex: String(localized: "Choose another Codex settings folder (CODEX_HOME)")
+            case .claude: String(localized: "Choose another Claude Code settings folder (CLAUDE_CONFIG_DIR)")
+            }
+        NSApp.activate()
+        guard panel.runModal() == .OK, let path = panel.url?.path else { return }
+        settingsStore.update { settings in
+            switch provider {
+            case .codex: if !settings.codexHomes.contains(path) { settings.codexHomes.append(path) }
+            case .claude: if !settings.claudeHomes.contains(path) { settings.claudeHomes.append(path) }
+            }
+        }
+    }
+
+    func removeLimitFolder(_ path: String) {
+        settingsStore.update {
+            $0.codexHomes.removeAll { $0 == path }
+            $0.claudeHomes.removeAll { $0 == path }
+        }
+    }
+
     func openZoomiesFolder() { NSWorkspace.shared.open(paths.root) }
 
     func showMetricsHelp() {
@@ -286,6 +373,7 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
         if isOpen {
             sourceResetShown = sourceResetPending
             if settingsStore.settings.showExternalIP { externalIP.refreshIfNeeded() }
+            limits.refreshForMenu()
         } else {
             if sourceResetShown {
                 sourceResetPending = false

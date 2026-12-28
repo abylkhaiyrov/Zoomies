@@ -47,7 +47,7 @@ enum Localized {
         }
     }
 
-    static func speedSources(metrics: [CustomMetric]) -> [SpeedSourceChoice] {
+    static func speedSources(metrics: [CustomMetric], limits: [LimitAccount]) -> [SpeedSourceChoice] {
         var sources = [
             SpeedSourceChoice(source: .cpu, title: sourceName(.cpu, metrics: metrics)),
             SpeedSourceChoice(source: .memory, title: sourceName(.memory, metrics: metrics)),
@@ -55,14 +55,24 @@ enum Localized {
         for metric in metrics where metric.max != nil {
             sources.append(SpeedSourceChoice(source: .custom(id: metric.id), title: metric.title))
         }
+        for account in limits {
+            sources.append(SpeedSourceChoice(source: .limit(id: account.id), title: limitSourceName(account.name)))
+        }
         return sources
     }
 
-    static func sourceName(_ source: SpeedSourceKind, metrics: [CustomMetric]) -> String {
+    static func limitSourceName(_ name: String) -> String {
+        String(localized: "Limit: \(name)")
+    }
+
+    static func sourceName(
+        _ source: SpeedSourceKind, metrics: [CustomMetric], limits: [LimitAccount] = []
+    ) -> String {
         switch source {
         case .cpu: String(localized: "CPU")
         case .memory: String(localized: "Memory")
         case .custom(let id): metrics.first { $0.id == id }?.title ?? id
+        case .limit(let id): limitSourceName(limits.first { $0.id == id }?.name ?? id)
         }
     }
 

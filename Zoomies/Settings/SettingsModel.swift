@@ -17,6 +17,11 @@ protocol SettingsHost: AnyObject {
     func setShowExternalIP(_ show: Bool)
     func setLaunchAtLogin(_ enabled: Bool)
     func setLanguage(_ language: AppLanguage)
+    var limitAccounts: [LimitAccount] { get }
+    func setShowCodexLimits(_ show: Bool)
+    func setShowClaudeLimits(_ show: Bool)
+    func addLimitFolder(_ provider: LimitProvider)
+    func removeLimitFolder(_ path: String)
 }
 
 @MainActor
@@ -43,7 +48,7 @@ final class SettingsModel {
         launchAtLogin = host.launchAtLoginEnabled
         launchAvailable = host.launchAtLoginAvailable
         runners = host.runnerCatalog.entries.filter { $0.descriptor != nil }
-        sources = Localized.speedSources(metrics: host.customMetrics.metrics)
+        sources = Localized.speedSources(metrics: host.customMetrics.metrics, limits: host.limitAccounts)
     }
 
     var runnerID: String {
@@ -108,6 +113,32 @@ final class SettingsModel {
             host.setLanguage(newValue)
             refresh()
         }
+    }
+
+    var showCodexLimits: Bool {
+        get { settings.showCodexLimits }
+        set {
+            host.setShowCodexLimits(newValue)
+            refresh()
+        }
+    }
+
+    var showClaudeLimits: Bool {
+        get { settings.showClaudeLimits }
+        set {
+            host.setShowClaudeLimits(newValue)
+            refresh()
+        }
+    }
+
+    func addLimitFolder(_ provider: LimitProvider) {
+        host.addLimitFolder(provider)
+        refresh()
+    }
+
+    func removeLimitFolder(_ path: String) {
+        host.removeLimitFolder(path)
+        refresh()
     }
 
     func resetRange() {
