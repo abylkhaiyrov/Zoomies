@@ -21,11 +21,13 @@ final class LimitsService {
     }
 
     func configure(codex: [String]?, claude: [String]?) {
-        let wanted = Self.plan(.codex, extraHomes: codex) + Self.plan(.claude, extraHomes: claude)
+        let wanted =
+            LimitAccountPlan.entries(.codex, extraHomes: codex)
+            + LimitAccountPlan.entries(.claude, extraHomes: claude)
         let next = Dictionary(uniqueKeysWithValues: wanted.map { ($0.account.id, $0.home) })
         guard next != homes else { return }
+        accounts = LimitAccountPlan.accounts(for: wanted, previous: accounts, previousHomes: homes)
         homes = next
-        accounts = wanted.map { entry in accounts.first { $0.id == entry.account.id } ?? entry.account }
         fetch?.cancel()
         fetch = nil
         lastAttempt = nil
@@ -39,30 +41,6 @@ final class LimitsService {
                 try? await Task.sleep(for: .seconds(Self.backgroundInterval))
             }
         }
-    }
-
-    private static func plan(
-        _ provider: LimitProvider, extraHomes: [String]?
-    ) -> [(account: LimitAccount, home: String?)] {
-        guard let extraHomes else { return [] }
-        let base = provider.rawValue
-        let title = base.capitalized
-        var result: [(account: LimitAccount, home: String?)] = [
-            (LimitAccount(id: base, provider: provider, name: title), nil)
-        ]
-        for path in extraHomes {
-            let folder = URL(fileURLWithPath: path).lastPathComponent
-            let slug = LimitAccountName.slug(folder)
-            var id = base + "-" + (slug.isEmpty ? "account" : slug)
-            var suffix = 2
-            while result.contains(where: { $0.account.id == id }) {
-                id = "\(base)-\(slug.prefix(16))-\(suffix)"
-                suffix += 1
-            }
-            let name = "\(title) \(folder.trimmingPrefix("."))"
-            result.append((LimitAccount(id: id, provider: provider, name: name), path))
-        }
-        return result
     }
 
     func refreshForMenu() {

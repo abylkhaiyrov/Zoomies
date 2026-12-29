@@ -7,8 +7,7 @@ BUILD=${BUILD_DIR:-build/demo}
 FRAMES=$(mktemp -d)
 trap 'rm -rf "$FRAMES"' EXIT
 
-xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Debug -derivedDataPath "$BUILD" build \
-    | grep -E "error|BUILD" || true
+xcodebuild -quiet -project Zoomies.xcodeproj -scheme Zoomies -configuration Debug -derivedDataPath "$BUILD" build
 BINARY="$BUILD/Build/Products/Debug/Zoomies.app/Contents/MacOS/Zoomies"
 mkdir -p "$OUT"
 

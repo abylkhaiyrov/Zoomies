@@ -11,7 +11,7 @@ HOURS=$2
 INTERVAL=$3
 OUT=$4
 HERE=$(cd "$(dirname "$0")" && pwd)
-DURATION=$(python3 -c "print(int(float('$HOURS') * 3600))")
+DURATION=$(python3 -c 'import sys; print(int(float(sys.argv[1]) * 3600))' "$HOURS")
 
 mkdir -p "$OUT"
 swiftc -O "$HERE/soak-sampler.swift" -o "$OUT/soak-sampler"
@@ -23,7 +23,7 @@ codesign --force --deep --options runtime --entitlements "$HERE/soak.entitlement
 
 open -n "$RUN"
 sleep 30
-PID=$(pgrep -f "$RUN/Contents/MacOS/Zoomies" | head -n 1)
+PID=$(pgrep -f "$RUN/Contents/MacOS/Zoomies" | head -n 1 || true)
 if [ -z "$PID" ]; then
     echo "Zoomies did not start" >&2
     exit 1

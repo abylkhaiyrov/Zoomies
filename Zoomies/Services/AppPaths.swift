@@ -34,31 +34,3 @@ struct AppPaths: Sendable {
         }
     }
 }
-
-struct ContainedFileReader: Sendable {
-    let root: URL
-
-    private var resolvedRoot: String { root.resolvingSymlinksInPath().standardizedFileURL.path }
-
-    func regularFileSize(at url: URL) -> Int? {
-        let resolved = url.resolvingSymlinksInPath().standardizedFileURL
-        guard PathContainment.isContained(path: resolved.path, in: resolvedRoot) else { return nil }
-        guard let values = try? resolved.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-            values.isRegularFile == true
-        else { return nil }
-        return values.fileSize
-    }
-
-    func isDirectory(at url: URL) -> Bool {
-        let resolved = url.resolvingSymlinksInPath().standardizedFileURL
-        guard PathContainment.isContained(path: resolved.path, in: resolvedRoot) else { return false }
-        return (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-    }
-
-    func readPrefix(at url: URL, limit: Int) -> Data? {
-        guard regularFileSize(at: url) != nil else { return nil }
-        guard let handle = try? FileHandle(forReadingFrom: url.resolvingSymlinksInPath()) else { return nil }
-        defer { try? handle.close() }
-        return try? handle.read(upToCount: limit)
-    }
-}

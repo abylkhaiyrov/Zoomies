@@ -1,7 +1,7 @@
 # Custom metrics format
 
-An external script (launchd, cron, Shortcuts…) writes a JSON file; Zoomies only reads it. Zoomies never runs scripts
-and never touches the network.
+An external script (launchd, cron, Shortcuts…) writes a JSON file; Zoomies only reads it. Zoomies never runs your
+scripts, and custom metrics never use the network.
 
 ```
 ~/Library/Application Support/Zoomies/Metrics/*.json

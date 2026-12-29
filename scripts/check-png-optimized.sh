@@ -17,6 +17,6 @@ oxipng -o max --strip all -q "$TMP"/*.png
 after=$(total)
 echo "PNG bytes: $before committed, $after optimized"
 if [ $((before - after)) -gt $((before / 50)) ]; then
-    echo "FAIL: PNGs are not optimized. Run scripts/render-runners.sh or oxipng -o max --strip all." >&2
+    echo "FAIL: PNGs are not optimized. Run scripts/build-runners.py or oxipng -o max --strip all." >&2
     exit 1
 fi

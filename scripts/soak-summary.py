@@ -78,15 +78,23 @@ def main():
     print(f"cpu mean/max:       {statistics.fmean(cpu):.3f}% / {max(cpu):.3f}%")
     print(f"wakeups mean/max:   {statistics.fmean(wakeups):.2f} / {max(wakeups):.2f} per s")
     print()
-    print(f"[{verdict(not exited)}] process stayed alive")
-    print(f"[{verdict(max(footprint) <= FOOTPRINT_LIMIT_MB)}] footprint <= {FOOTPRINT_LIMIT_MB:.0f} MB")
-    if hours >= TREND_MIN_HOURS:
-        print(f"[{verdict(growth_24h <= FOOTPRINT_GROWTH_LIMIT_MB)}] growth per 24 h <= {FOOTPRINT_GROWTH_LIMIT_MB:.0f} MB (trend)")
-    else:
-        print(f"[{verdict(growth_observed <= SHORT_RUN_GROWTH_LIMIT_MB)}] observed growth <= {SHORT_RUN_GROWTH_LIMIT_MB} MB (run is shorter than {TREND_MIN_HOURS} h, the 24 h trend is not judged)")
-    print(f"[{verdict(statistics.fmean(cpu) <= CPU_LIMIT_PERCENT)}] mean cpu <= {CPU_LIMIT_PERCENT}% (idle target)")
-    print(f"[{verdict(statistics.fmean(wakeups) <= WAKEUPS_LIMIT)}] mean wakeups <= {WAKEUPS_LIMIT:.0f}/s")
-    return 0
+    checks = [
+        (not exited, "process stayed alive"),
+        (max(footprint) <= FOOTPRINT_LIMIT_MB, f"footprint <= {FOOTPRINT_LIMIT_MB:.0f} MB"),
+        (
+            (growth_24h <= FOOTPRINT_GROWTH_LIMIT_MB, f"growth per 24 h <= {FOOTPRINT_GROWTH_LIMIT_MB:.0f} MB (trend)")
+            if hours >= TREND_MIN_HOURS
+            else (
+                growth_observed <= SHORT_RUN_GROWTH_LIMIT_MB,
+                f"observed growth <= {SHORT_RUN_GROWTH_LIMIT_MB} MB (run is shorter than {TREND_MIN_HOURS} h, the 24 h trend is not judged)",
+            )
+        ),
+        (statistics.fmean(cpu) <= CPU_LIMIT_PERCENT, f"mean cpu <= {CPU_LIMIT_PERCENT}% (idle target)"),
+        (statistics.fmean(wakeups) <= WAKEUPS_LIMIT, f"mean wakeups <= {WAKEUPS_LIMIT:.0f}/s"),
+    ]
+    for ok, label in checks:
+        print(f"[{verdict(ok)}] {label}")
+    return 0 if all(ok for ok, _ in checks) else 1
 
 
 if __name__ == "__main__":

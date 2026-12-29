@@ -4,10 +4,10 @@
 
 | Path | Contents |
 | ---- | -------- |
-| `Packages/ZoomiesCore/` | Logic without AppKit: tempo, metrics, runner validation, settings. All unit tests live here. |
+| `Packages/ZoomiesCore/` | Logic without AppKit: tempo, metrics, runners, limits, external IP, settings. All unit tests live here. |
 | `Zoomies/` | The macOS app. |
 | `art/` | Runner frames as text grids and the icon source. |
-| `scripts/` | Build, check and picture scripts. |
+| `scripts/` | Build, check and picture scripts. Their tests are in `scripts/tests/`. |
 | `docs/` | Formats, pictures, videos and this page. |
 | `website/` | Static project page. |
 | `video/` | Remotion project for the demo video. |
@@ -62,5 +62,14 @@ The page repeats the tempo curve of `ZoomiesCore` in `website/main.js`, and the 
 
 ## AI limits
 
-See [ai-limits.md](ai-limits.md). Parsing lives in `ZoomiesCore/AILimits.swift`, reading in
-`Zoomies/Services/LimitsService.swift`, `CodexLimitsReader.swift` and `ClaudeUsageReader.swift`.
+See [ai-limits.md](ai-limits.md). Parsing lives in `ZoomiesCore/AILimits.swift`, account naming in
+`LimitAccountPlan.swift`, and running the tools with a deadline and an output limit in `LimitClients.swift` and
+`ToolProcess.swift`. `Zoomies/Services/LimitsService.swift` schedules the reads; `CodexLimitsReader.swift` and
+`ClaudeUsageReader.swift` find the programs and set their environment.
+
+## Tests
+
+```sh
+swift test --package-path Packages/ZoomiesCore
+python3 -m unittest discover -s scripts/tests
+```

@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import struct
+import subprocess
 import sys
 import zlib
 
@@ -73,7 +74,7 @@ def main():
         build(runner)
     if shutil.which("oxipng"):
         pngs = [os.path.join(OUT, r, n) for r in runners for n in os.listdir(os.path.join(OUT, r)) if n.endswith(".png")]
-        os.system("oxipng -o max --strip all -q " + " ".join(f'"{p}"' for p in pngs))
+        subprocess.run(["oxipng", "-o", "max", "--strip", "all", "-q", *pngs], check=True)
     else:
         print("warning: oxipng not found, PNGs are not recompressed", file=sys.stderr)
     for runner in runners:
