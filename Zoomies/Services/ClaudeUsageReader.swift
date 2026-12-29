@@ -2,7 +2,6 @@ import Foundation
 import ZoomiesCore
 
 enum ClaudeUsageReader {
-    private static let timeout = 30.0
     private static let extensionRoots = [".vscode", ".cursor", ".antigravity", ".antigravity-ide", ".windsurf"]
 
     static func executable(fileManager: FileManager = .default) -> URL? {
@@ -26,30 +25,8 @@ enum ClaudeUsageReader {
 
     static func read(home: String?, directory: URL) -> Result<LimitReading, LimitProblem> {
         guard let executable = executable() else { return .failure(.toolMissing) }
-        let process = Process()
-        let output = Pipe()
-        process.executableURL = executable
-        process.arguments = [
-            "-p", "/usage", "--no-session-persistence", "--strict-mcp-config", "--settings",
-            #"{"disableAllHooks":true}"#,
-        ]
-        process.currentDirectoryURL = directory
-        process.environment = environment(home: home)
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-        } catch {
-            return .failure(.unavailable)
-        }
-        let watchdog = DispatchWorkItem { process.terminate() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
-        let data = (try? output.fileHandleForReading.readToEnd()) ?? Data()
-        process.waitUntilExit()
-        watchdog.cancel()
-        let windows = ClaudeUsageParser.parse(String(decoding: data, as: UTF8.self), now: Date())
-        return windows.isEmpty ? .failure(.unavailable) : .success(LimitReading(windows: windows))
+        return ClaudeUsageClient.read(
+            executable: executable, environment: environment(home: home), directory: directory)
     }
 
     private static func version(of path: String) -> String {

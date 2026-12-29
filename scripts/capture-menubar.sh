@@ -9,7 +9,7 @@ BUILD=${BUILD_DIR:-build/demo}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"; [ -n "${APP_PID:-}" ] && kill "$APP_PID" 2>/dev/null || true' EXIT
 
-xcodebuild -project Zoomies.xcodeproj -scheme Zoomies -configuration Debug -derivedDataPath "$BUILD" build | grep -E "error|BUILD" || true
+xcodebuild -quiet -project Zoomies.xcodeproj -scheme Zoomies -configuration Debug -derivedDataPath "$BUILD" build
 BINARY="$BUILD/Build/Products/Debug/Zoomies.app/Contents/MacOS/Zoomies"
 mkdir -p "$OUT"
 

@@ -60,6 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         settingsStore.addObserver { [weak self] settings in self?.settingsChanged(settings) }
 
+        externalIP.onFailure = { reason in
+            Log.network.info("external IP request failed: \(reason, privacy: .public)")
+        }
         externalIP.onChange = { [weak self] in if self?.menuOpen == true { self?.statusItemController?.refreshMenu() } }
         engine.onPoll = { [weak self] in self?.poll() }
         engine.onResume = { [weak self] in self?.resumeSampling() }
@@ -381,7 +384,6 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
             }
             networkProbe = nil
             networkHistory.removeAll()
-            externalIP.cancel()
         }
         updatePolling()
     }

@@ -5,6 +5,19 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-29
+
+### Changed
+- The release workflow runs the tests before it builds.
+- The project page checks the integrity of the Three.js files it loads.
+
+### Fixed
+- Reading AI limits can no longer hang when `codex` or `claude` ignores the request to stop, and their output is
+  limited in size.
+- Editing a frame or the manifest of your own runner in place now updates the runner without a restart.
+- Closing the panel while the external IP is loading no longer allows a new request before 5 minutes have passed.
+- A limit account no longer shows the reading of a removed folder with the same name.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added
@@ -68,7 +81,8 @@ All notable changes to Zoomies are documented here. The format follows
 - No network access and no telemetry: everything is read from the system and from your own files, and stays on the Mac.
 - Built-in runners redrawn as original 10-frame gallop cycles.
 
-[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.3.1
 [1.3.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.3.0
 [1.2.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.2.0
 [1.1.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.1.0

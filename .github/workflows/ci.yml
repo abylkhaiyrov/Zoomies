@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   XCODE_VERSION: "26.6"
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -15,7 +18,9 @@ jobs:
   build:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Toolchain
         run: |
@@ -36,6 +41,9 @@ jobs:
 
       - name: No comments in Swift sources
         run: scripts/check-no-comments.sh
+
+      - name: Check scripts have passing tests
+        run: python3 -m unittest discover -s scripts/tests -v
 
       - name: Lint (swift format)
         run: swift format lint --strict --recursive Packages/ZoomiesCore/Sources Packages/ZoomiesCore/Tests Packages/ZoomiesCore/Package.swift Zoomies scripts/*.swift

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -uo pipefail
+set -euo pipefail
 cd "$(dirname "$0")/.."
 
 hits=$(grep -rnE '^[[:space:]]*(//|/\*)' --include='*.swift' --exclude-dir=.build Packages Zoomies scripts \
