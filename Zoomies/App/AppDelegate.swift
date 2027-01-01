@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sourceName = ""
     private var tasks: [Task<Void, Never>] = []
     private var networkProbe: NetworkProbe?
+    private var processProbe: ProcessProbe?
     private var networkHistory = LoadHistory()
     private var sourceResetPending = false
     private var sourceResetShown = false
@@ -54,8 +55,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         stateObserver.onPauseReasonsChange = { [weak self] reasons in self?.setPauseReasons(reasons) }
         stateObserver.onLowPowerChange = { [weak self] enabled in self?.engine.setLowPowerMode(enabled) }
+        stateObserver.onReduceMotionChange = { [weak self] enabled in self?.engine.setReduceMotion(enabled) }
         stateObserver.start()
         engine.setLowPowerMode(stateObserver.isLowPowerMode)
+        engine.setReduceMotion(stateObserver.reducesMotion)
         batteryMonitor.start()
 
         settingsStore.addObserver { [weak self] settings in self?.settingsChanged(settings) }
@@ -288,11 +291,13 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
         #endif
         if networkProbe == nil { networkProbe = NetworkProbe() }
         let network = networkProbe?.read()
+        if processProbe == nil { processProbe = ProcessProbe() }
         let uptime = ProcessInfo.processInfo.systemUptime
         if let download = network?.rate?.download { networkHistory.append(download, at: uptime) }
         return PanelSnapshot(
             cpu: metricsService.cpuBreakdown,
             cpuHistory: metricsService.cpuHistory.points(at: ProcessInfo.processInfo.systemUptime),
+            processes: processProbe?.read() ?? [],
             memory: MemoryProbe.read(includePressure: true), storage: StorageProbe.read(),
             battery: batteryMonitor.info.map { BatteryPanel(info: $0, details: BatteryProbe.read()) },
             network: network,
@@ -386,6 +391,7 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
                 sourceResetShown = false
             }
             networkProbe = nil
+            processProbe = nil
             networkHistory.removeAll()
         }
         updatePolling()

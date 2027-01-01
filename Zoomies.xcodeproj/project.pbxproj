@@ -31,6 +31,7 @@
 		8F9841006E04B4BF7F3FC229 /* BatteryMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A38330094FEAC600604FFB8 /* BatteryMonitor.swift */; };
 		934B7D0CE49104DE6F30A90C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A3D82427538C2F362A9D6759 /* Assets.xcassets */; };
 		942206964697E37C56208CEF /* ClaudeUsageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BDE555278C789CADD8C7EA /* ClaudeUsageReader.swift */; };
+		9AC4A4F874255754006A8B78 /* ProcessProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F9D8716EA74BFDA0978A0D /* ProcessProbe.swift */; };
 		9B721ACBEB964924CF4BCB6A /* PanelRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC889B3E7378155CBA2B555 /* PanelRowView.swift */; };
 		A3127988E354969612D48B1F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9950BBCF9E9026109BDF4080 /* Localizable.xcstrings */; };
 		A90418E0EE10F0EF8580FF30 /* StatusContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88D141BE899F7AF68CA46240 /* StatusContentView.swift */; };
@@ -68,6 +69,7 @@
 		551941D260CC302247DA29A5 /* RunnerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerPicker.swift; sourceTree = "<group>"; };
 		5702F4C9108677F8FA71FB14 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		5924F162B3EBD21166A621FC /* PeriodicTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodicTimer.swift; sourceTree = "<group>"; };
+		59F9D8716EA74BFDA0978A0D /* ProcessProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessProbe.swift; sourceTree = "<group>"; };
 		5AC889B3E7378155CBA2B555 /* PanelRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelRowView.swift; sourceTree = "<group>"; };
 		6378E192556E2C8D6446D6F8 /* RunnerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerStore.swift; sourceTree = "<group>"; };
 		66C8E27E5115A608310389AC /* SystemProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemProbe.swift; sourceTree = "<group>"; };
@@ -148,6 +150,7 @@
 				CDDF60862149D759CEAD654A /* LoginItemService.swift */,
 				F3DA86898F41B1F8C0002ECC /* MetricsService.swift */,
 				5924F162B3EBD21166A621FC /* PeriodicTimer.swift */,
+				59F9D8716EA74BFDA0978A0D /* ProcessProbe.swift */,
 				6378E192556E2C8D6446D6F8 /* RunnerStore.swift */,
 				66C8E27E5115A608310389AC /* SystemProbe.swift */,
 				F9C6A20DA4A6D8152CE88570 /* SystemStateObserver.swift */,
@@ -380,6 +383,7 @@
 				9B721ACBEB964924CF4BCB6A /* PanelRowView.swift in Sources */,
 				2C1E9FBA2D5D6023AF6253BD /* PanelSectionView.swift in Sources */,
 				85D7986FF44E1292DB470E0F /* PeriodicTimer.swift in Sources */,
+				9AC4A4F874255754006A8B78 /* ProcessProbe.swift in Sources */,
 				EC212CC37ADC91CB0E4C3EA7 /* Relauncher.swift in Sources */,
 				FC63879FC55E1B1D80B13889 /* RunnerPicker.swift in Sources */,
 				C4104A7F73DB282D36070C82 /* RunnerStore.swift in Sources */,

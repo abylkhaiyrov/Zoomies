@@ -30,7 +30,15 @@ enum PanelContentBuilder {
                 PanelRow(label: String(localized: "System"), value: breakdown.map { percent($0.system) } ?? unknown),
                 PanelRow(label: String(localized: "User"), value: breakdown.map { percent($0.user) } ?? unknown),
                 PanelRow(label: String(localized: "Free"), value: breakdown.map { percent($0.idle) } ?? unknown),
-            ])
+            ],
+            details: processRows(snapshot.processes))
+    }
+
+    private static func processRows(_ processes: [TopProcess]) -> [PanelRow] {
+        (0..<TopProcessTracker.limit).map { index in
+            guard index < processes.count else { return PanelRow(label: unknown, value: "", dimmed: true) }
+            return PanelRow(label: processes[index].name, value: percent(processes[index].fraction))
+        }
     }
 
     static func memory(_ snapshot: PanelSnapshot) -> PanelContent {

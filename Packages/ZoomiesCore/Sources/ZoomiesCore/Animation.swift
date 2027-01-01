@@ -144,3 +144,42 @@ public struct RunnerPlayback: Sendable, Equatable {
         }
     }
 }
+
+public enum RunnerFrame: Sendable, Equatable {
+    case run(Int)
+    case idle(Int)
+}
+
+public enum AnimationPlan: Sendable, Equatable {
+    case stopped
+    case polling(interval: Double)
+    case animating(interval: Double)
+}
+
+public struct AnimationConditions: Sendable, Equatable {
+    public var runFrames = 0
+    public var idleFrames = 0
+    public var pollInterval = 0.0
+    public var paused = false
+    public var reduceMotion = false
+    public var lowPowerMode = false
+
+    public init() {}
+
+    public func plan(for playback: RunnerPlayback) -> AnimationPlan {
+        if paused { return .stopped }
+        if reduceMotion { return pollInterval > 0 ? .polling(interval: pollInterval) : .stopped }
+        if runFrames < 2 && pollInterval == 0 { return .stopped }
+        var interval = playback.interval(frameCount: runFrames, lowPowerMode: lowPowerMode)
+        if playback.mode == .idle, pollInterval > 0 { interval = min(interval, pollInterval) }
+        return .animating(interval: FrameRateLimits.quantized(interval))
+    }
+
+    public func frame(for playback: RunnerPlayback) -> RunnerFrame? {
+        if !reduceMotion, playback.mode == .running, runFrames > 0 {
+            return .run(playback.runFrame(count: runFrames))
+        }
+        if idleFrames > 0 { return .idle(reduceMotion ? 0 : playback.idleFrame(count: idleFrames)) }
+        return runFrames > 0 ? .run(0) : nil
+    }
+}

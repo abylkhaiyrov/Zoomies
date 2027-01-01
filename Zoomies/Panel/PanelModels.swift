@@ -53,6 +53,7 @@ struct PanelContent: Equatable {
     var value: String
     var graph: PanelGraph = .none
     var rows: [PanelRow]
+    var details: [PanelRow] = []
     var buttonTitle: String?
 }
 
@@ -64,6 +65,7 @@ struct BatteryPanel: Equatable {
 struct PanelSnapshot: Equatable {
     var cpu: CPUBreakdown?
     var cpuHistory: [LoadHistory.Point]
+    var processes: [TopProcess] = []
     var memory: MemoryStats?
     var storage: StorageStats?
     var battery: BatteryPanel?

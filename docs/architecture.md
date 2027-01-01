@@ -71,6 +71,12 @@ See [ai-limits.md](ai-limits.md). Parsing lives in `ZoomiesCore/AILimits.swift`,
 deadline and an output limit in `LimitClients.swift` and `ToolProcess.swift`. `Zoomies/Services/LimitsService.swift` schedules the reads; `CodexLimitsReader.swift` and
 `ClaudeUsageReader.swift` find the programs.
 
+## Panel and animation
+
+`ZoomiesCore/TopProcesses.swift` ranks processes by the processor time between two samples;
+`Zoomies/Services/ProcessProbe.swift` takes the samples while the panel is open. `AnimationConditions` in
+`ZoomiesCore/Animation.swift` decides which frame to show and how often to wake, including pause and Reduce motion.
+
 ## Network and processes
 
 What runs and what goes to the network is listed in [privacy.md](privacy.md). CI runs
