@@ -35,7 +35,7 @@ public enum ToolEnvironment {
         var environment = allowed(identityKeys + proxyKeys, from: current)
         environment["PATH"] = path([executable.deletingLastPathComponent().path] + systemPaths)
         environment["LANG"] = language
-        environment["CODEX_HOME"] = home ?? current["CODEX_HOME"]
+        environment["CODEX_HOME"] = home
         return environment
     }
 

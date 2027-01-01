@@ -29,7 +29,7 @@ Only these environment variables. Nothing else from the environment of Zoomies i
 
 | Program | Variables |
 | ------- | --------- |
-| `codex` | `HOME`, `USER`, `LOGNAME`, `TMPDIR`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case forms, `CODEX_HOME`, plus a fixed `PATH` and `LANG` |
+| `codex` | `HOME`, `USER`, `LOGNAME`, `TMPDIR`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case forms, `CODEX_HOME` (only for an added account folder), plus a fixed `PATH` and `LANG` |
 | `claude` | `HOME`, `USER`, `LOGNAME`, `TMPDIR`, `CLAUDE_CONFIG_DIR` (only for an added account folder), plus a fixed `PATH` and `LANG` |
 
 `claude` is started in the Zoomies folder in `~/Library/Application Support/`.

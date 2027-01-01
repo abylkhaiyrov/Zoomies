@@ -12,8 +12,8 @@ All notable changes to Zoomies are documented here. The format follows
   access or a child process appears outside the listed files.
 
 ### Changed
-- Codex now receives only a short list of environment variables (including `CODEX_HOME` and the proxy variables)
-  instead of everything Zoomies was started with.
+- Codex now receives only a short list of environment variables (the proxy variables among them) instead of everything
+  Zoomies was started with. `CODEX_HOME` is set only for an added account folder, as before.
 
 ## [1.3.1] - 2026-12-29
 

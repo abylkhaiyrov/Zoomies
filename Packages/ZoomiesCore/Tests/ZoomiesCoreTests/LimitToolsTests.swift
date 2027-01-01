@@ -25,18 +25,18 @@ private let codexTool = URL(fileURLWithPath: "/Users/me/.bun/bin/codex")
         var expected = identity.merging(proxies) { first, _ in first }
         expected["PATH"] = "/Users/me/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
         expected["LANG"] = "en_US.UTF-8"
-        expected["CODEX_HOME"] = "/Users/me/.codex-env"
         #expect(environment == expected)
     }
 
-    @Test func theChosenCodexFolderReplacesTheInheritedOne() {
-        let environment = ToolEnvironment.codex(current: parent, executable: codexTool, home: "/Users/me/.codex-work")
-        #expect(environment["CODEX_HOME"] == "/Users/me/.codex-work")
+    @Test func theMainCodexAccountIgnoresAnInheritedFolder() {
+        #expect(parent["CODEX_HOME"] != nil)
+        let environment = ToolEnvironment.codex(current: parent, executable: codexTool, home: nil)
+        #expect(environment["CODEX_HOME"] == nil)
     }
 
-    @Test func codexHomeIsAbsentWhenNothingSetsIt() {
-        let environment = ToolEnvironment.codex(current: identity, executable: codexTool, home: nil)
-        #expect(environment["CODEX_HOME"] == nil)
+    @Test func anAddedCodexFolderIsPassedOn() {
+        let environment = ToolEnvironment.codex(current: parent, executable: codexTool, home: "/Users/me/.codex-work")
+        #expect(environment["CODEX_HOME"] == "/Users/me/.codex-work")
     }
 
     @Test func claudeGetsNeitherSecretsNorProxies() {
@@ -58,7 +58,7 @@ private let codexTool = URL(fileURLWithPath: "/Users/me/.bun/bin/codex")
         _ = CodexLimitsClient.read(executable: tool, environment: environment)
         let seen = try String(contentsOf: dump, encoding: .utf8)
         #expect(seen.contains("HTTPS_PROXY=http://proxy:2"))
-        #expect(seen.contains("CODEX_HOME=/Users/me/.codex-env"))
+        #expect(!seen.contains("CODEX_HOME"))
         #expect(!seen.contains("secret"))
         #expect(!seen.contains("SSH_AUTH_SOCK"))
     }
