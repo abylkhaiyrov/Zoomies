@@ -19,7 +19,8 @@ The cat cycle is drawn from scratch and does not use a photograph.
    every frame. The resting poses and all @1x frames are drawn by hand.
 
 The first dog frame and frames 5 and 6 of the horse were redrawn later: the dog silhouette is now as large as in the
-other frames, and the horse legs have the same thickness in every frame.
+other frames, and the horse legs have the same thickness in every frame. The tail that was missing from those two frames,
+and from frames 4 to 6 at @1x, was drawn in.
 
 ## How the cat frames were made
 

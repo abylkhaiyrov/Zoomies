@@ -11,6 +11,7 @@ All notable changes to Zoomies are documented here. The format follows
 
 ### Fixed
 - The horse legs in frames 5 and 6 have the same thickness as in the other frames.
+- The horse keeps its tail through the whole cycle.
 - The first dog frame has the same size as the others.
 
 ## [1.3.1] - 2026-12-29
