@@ -44,10 +44,12 @@
 		D505184AAF110F87D63F30D2 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A327737F22C91C343BCFD4F9 /* SettingsWindowController.swift */; };
 		D5D2C4732C17FE05176340AF /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3202720DB07998224CA46EB1 /* DemoMode.swift */; };
 		E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FFA6ECBCEB7A16294E8F83 /* FileWatcher.swift */; };
+		EC212CC37ADC91CB0E4C3EA7 /* Relauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E089D7EA712D33435533A43F /* Relauncher.swift */; };
 		F221AECD6E52C06FE48F1FE1 /* CodexLimitsReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36625AAF83142DA79EEB18DE /* CodexLimitsReader.swift */; };
 		F916FF4DEE52D48A5A3AC3B1 /* MetricsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DA86898F41B1F8C0002ECC /* MetricsService.swift */; };
 		F9638015C02202203FB3CBCF /* MenuController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E46E29CA72FB0E76E3CFAF16 /* MenuController.swift */; };
 		F9F25E1F11C429ABCDB1B016 /* LimitsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C13A8F67F1634114B41EE58 /* LimitsService.swift */; };
+		FC17B0EE3BCC6DC4D0080F16 /* LimitConsentAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB2308629E8F19E3771E39B /* LimitConsentAlert.swift */; };
 		FC63879FC55E1B1D80B13889 /* RunnerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551941D260CC302247DA29A5 /* RunnerPicker.swift */; };
 		FCA88E837DF1F71834AB3FA7 /* DemoServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9276FA82F20BA075B524186E /* DemoServices.swift */; };
 /* End PBXBuildFile section */
@@ -58,6 +60,7 @@
 		1A74B802E9AC173EDF1AEC88 /* PanelHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelHeaderView.swift; sourceTree = "<group>"; };
 		216C813EF676AF2B2344CD7D /* DemoRendering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoRendering.swift; sourceTree = "<group>"; };
 		26903CA889ED96D14810F07B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		2EB2308629E8F19E3771E39B /* LimitConsentAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitConsentAlert.swift; sourceTree = "<group>"; };
 		3202720DB07998224CA46EB1 /* DemoMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoMode.swift; sourceTree = "<group>"; };
 		36625AAF83142DA79EEB18DE /* CodexLimitsReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexLimitsReader.swift; sourceTree = "<group>"; };
 		4DD017D314F5B93752A4D4A6 /* Zoomies.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zoomies.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -89,6 +92,7 @@
 		D4455B12CEAD99A326F3BBDE /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
 		DDF4E91859197FD1621DA979 /* PanelGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelGraphView.swift; sourceTree = "<group>"; };
 		DED1F00E34962C8293A0FB8B /* Runners */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Runners; path = Zoomies/Resources/Runners; sourceTree = SOURCE_ROOT; };
+		E089D7EA712D33435533A43F /* Relauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Relauncher.swift; sourceTree = "<group>"; };
 		E46E29CA72FB0E76E3CFAF16 /* MenuController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuController.swift; sourceTree = "<group>"; };
 		E7571B0A1EC47184DBAE985F /* ZoomiesCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ZoomiesCore; path = Packages/ZoomiesCore; sourceTree = SOURCE_ROOT; };
 		EA4BD6C31845BA19C9953D83 /* PanelSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelSectionView.swift; sourceTree = "<group>"; };
@@ -261,7 +265,9 @@
 			children = (
 				EC07712FB779917F05D5A370 /* AppDelegate.swift */,
 				F23E1683C12D133EC59A7044 /* AppEnvironment.swift */,
+				2EB2308629E8F19E3771E39B /* LimitConsentAlert.swift */,
 				5702F4C9108677F8FA71FB14 /* main.swift */,
+				E089D7EA712D33435533A43F /* Relauncher.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -360,6 +366,7 @@
 				CB7DDF13A5808046150D66AB /* DemoRendering.swift in Sources */,
 				FCA88E837DF1F71834AB3FA7 /* DemoServices.swift in Sources */,
 				E31F15745B842E23691F8A62 /* FileWatcher.swift in Sources */,
+				FC17B0EE3BCC6DC4D0080F16 /* LimitConsentAlert.swift in Sources */,
 				F9F25E1F11C429ABCDB1B016 /* LimitsService.swift in Sources */,
 				1FF81E4AF7E3AD7906C96B9C /* Localized.swift in Sources */,
 				BA26D4AF845538D84D0D00E5 /* Log.swift in Sources */,
@@ -373,6 +380,7 @@
 				9B721ACBEB964924CF4BCB6A /* PanelRowView.swift in Sources */,
 				2C1E9FBA2D5D6023AF6253BD /* PanelSectionView.swift in Sources */,
 				85D7986FF44E1292DB470E0F /* PeriodicTimer.swift in Sources */,
+				EC212CC37ADC91CB0E4C3EA7 /* Relauncher.swift in Sources */,
 				FC63879FC55E1B1D80B13889 /* RunnerPicker.swift in Sources */,
 				C4104A7F73DB282D36070C82 /* RunnerStore.swift in Sources */,
 				577FBAC7626BCC2CD3606731 /* SettingsModel.swift in Sources */,

@@ -247,20 +247,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             runFrames: runner.twoX.run.count, idleFrames: runner.twoX.idle.count, speedFactor: runner.speedFactor)
     }
 
-    private func relaunch() {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: RelaunchCommand.executable)
-        process.arguments = RelaunchCommand.arguments(
-            pid: ProcessInfo.processInfo.processIdentifier, bundlePath: Bundle.main.bundleURL.path)
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            NSApp.terminate(nil)
-        } catch {
-            Log.settings.error("relaunch failed: \(error.localizedDescription, privacy: .public)")
+    private func setLimits(_ provider: LimitProvider, shown: Bool) {
+        if shown && settings.needsLimitsConsent(provider)
+            && !LimitConsentAlert.confirm(provider, program: limitProgram(provider))
+        {
+            return
         }
+        settingsStore.update { $0.setLimits(provider, shown: shown) }
     }
 }
 
@@ -313,9 +306,19 @@ extension AppDelegate: StatusItemActions, StatusItemDataSource {
     func setSpeedRange(_ range: SpeedRange) { settingsStore.update { $0.speedRange = range } }
     func setShowExternalIP(_ show: Bool) { settingsStore.update { $0.showExternalIP = show } }
 
-    func setShowCodexLimits(_ show: Bool) { settingsStore.update { $0.showCodexLimits = show } }
+    func setShowCodexLimits(_ show: Bool) { setLimits(.codex, shown: show) }
 
-    func setShowClaudeLimits(_ show: Bool) { settingsStore.update { $0.showClaudeLimits = show } }
+    func setShowClaudeLimits(_ show: Bool) { setLimits(.claude, shown: show) }
+
+    func limitProgram(_ provider: LimitProvider) -> String? {
+        #if DEBUG
+        if DemoMode.isEnabled { return "/opt/homebrew/bin/\(provider.rawValue)" }
+        #endif
+        switch provider {
+        case .codex: return CodexLimitsReader.executable()?.path
+        case .claude: return ClaudeUsageReader.executable()?.path
+        }
+    }
 
     func addLimitFolder(_ provider: LimitProvider) {
         let panel = NSOpenPanel()
@@ -414,6 +417,7 @@ extension AppDelegate: SettingsHost {
         alert.informativeText = String(localized: "The new language is used after Zoomies restarts.")
         alert.addButton(withTitle: String(localized: "Restart Now"))
         alert.addButton(withTitle: String(localized: "Later"))
-        if alert.runModal() == .alertFirstButtonReturn { relaunch() }
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        Relauncher.relaunch()
     }
 }

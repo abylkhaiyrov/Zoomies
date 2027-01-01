@@ -63,9 +63,15 @@ The page repeats the tempo curve of `ZoomiesCore` in `website/main.js`, and the 
 ## AI limits
 
 See [ai-limits.md](ai-limits.md). Parsing lives in `ZoomiesCore/AILimits.swift`, account naming in
-`LimitAccountPlan.swift`, and running the tools with a deadline and an output limit in `LimitClients.swift` and
-`ToolProcess.swift`. `Zoomies/Services/LimitsService.swift` schedules the reads; `CodexLimitsReader.swift` and
-`ClaudeUsageReader.swift` find the programs and set their environment.
+`LimitAccountPlan.swift`, their environment and command line in `LimitTools.swift`, and running the tools with a
+deadline and an output limit in `LimitClients.swift` and `ToolProcess.swift`. `Zoomies/Services/LimitsService.swift` schedules the reads; `CodexLimitsReader.swift` and
+`ClaudeUsageReader.swift` find the programs.
+
+## Network and processes
+
+What runs and what goes to the network is listed in [privacy.md](privacy.md). CI runs
+`scripts/check-network-and-processes.sh`, which fails when `URLSession` or `Process` appears in a file that the script
+does not list.
 
 ## Tests
 

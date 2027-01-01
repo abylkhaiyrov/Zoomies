@@ -25,20 +25,11 @@ enum ClaudeUsageReader {
 
     static func read(home: String?, directory: URL) -> Result<LimitReading, LimitProblem> {
         guard let executable = executable() else { return .failure(.toolMissing) }
-        return ClaudeUsageClient.read(
-            executable: executable, environment: environment(home: home), directory: directory)
+        let environment = ToolEnvironment.claude(current: ProcessInfo.processInfo.environment, home: home)
+        return ClaudeUsageClient.read(executable: executable, environment: environment, directory: directory)
     }
 
     private static func version(of path: String) -> String {
         path.components(separatedBy: "anthropic.claude-code-").last ?? ""
-    }
-
-    private static func environment(home: String?) -> [String: String] {
-        let current = ProcessInfo.processInfo.environment
-        var environment = current.filter { ["HOME", "USER", "LOGNAME", "TMPDIR"].contains($0.key) }
-        environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-        environment["LANG"] = "en_US.UTF-8"
-        environment["CLAUDE_CONFIG_DIR"] = home
-        return environment
     }
 }
