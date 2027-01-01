@@ -28,6 +28,10 @@
 `project.yml` includes the whole `Zoomies/` folder. After adding or moving a file, run `xcodegen generate` and commit
 `Zoomies.xcodeproj`.
 
+## Releases
+
+See [releasing.md](releasing.md).
+
 ## Pictures and videos
 
 Run every command from the repository root.

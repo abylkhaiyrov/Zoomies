@@ -39,11 +39,19 @@ A tour of the [project page](website/index.html), which has a load slider and a 
 
 1. Download `Zoomies-vX.Y.Z.zip` from [Releases](https://github.com/abylkhaiyrov/Zoomies/releases) and unzip it.
 2. Move `Zoomies.app` to `/Applications`.
-3. Open it. Zoomies is not notarized, so right-click the app and choose **Open**, or run
-   `xattr -dr com.apple.quarantine /Applications/Zoomies.app` (on macOS 15 and newer you can also use **System Settings →
-   Privacy & Security → Open Anyway**).
+3. Open it. Zoomies is not notarized, so macOS blocks the first launch:
+   - macOS 15 and newer: try to open it, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+   - macOS 14: right-click the app and choose **Open**.
+   - Or run `xattr -dr com.apple.quarantine /Applications/Zoomies.app`.
 
 Requires macOS 14 or newer, Apple Silicon or Intel. The SHA-256 of each zip is in its release notes.
+
+Releases newer than 1.3.1 also carry a build provenance attestation. With the [GitHub CLI](https://cli.github.com) you
+can check that a zip was built by this repository:
+
+```sh
+gh attestation verify Zoomies-vX.Y.Z.zip --repo abylkhaiyrov/Zoomies
+```
 
 ## Your own runners and metrics
 

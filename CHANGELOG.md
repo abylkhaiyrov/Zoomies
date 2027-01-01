@@ -8,12 +8,17 @@ All notable changes to Zoomies are documented here. The format follows
 ### Added
 - The first time you turn on Codex or Claude limits, Zoomies shows the program it found, the exact command, how often it
   runs and who it contacts, and stays off unless you agree. Settings show the program in use.
+- Release zips carry a build provenance attestation that `gh attestation verify` checks.
+- The release workflow can sign with a Developer ID and notarize; without the secrets it signs ad hoc as before.
 - [docs/privacy.md](docs/privacy.md) lists every program, address and moment of network access; CI fails when network
   access or a child process appears outside the listed files.
 
 ### Changed
 - Codex now receives only a short list of environment variables (the proxy variables among them) instead of everything
   Zoomies was started with. `CODEX_HOME` is set only for an added account folder, as before.
+
+### Fixed
+- The install steps name the right way to open the app: **Open Anyway** on macOS 15 and newer, right-click on macOS 14.
 
 ## [1.3.1] - 2026-12-29
 
