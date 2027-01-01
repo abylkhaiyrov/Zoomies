@@ -109,6 +109,9 @@ Release build on an Apple M2 Pro, macOS 26, measured with `proc_pid_rusage`:
   system reports for it, so contrast on the other display may be lower.
 - `leaks` lists about 290 small leaks (14 KB, constant) in the system's own `com.apple.linkd.autoShortcut` XPC
   connections that AppKit creates; none come from Zoomies code.
+- The busiest processes in the panel are only your own. An app without administrator rights cannot read the processor
+  time of other users' processes, so system services such as `WindowServer` are not listed. The shares are of the whole
+  Mac; Activity Monitor counts one core as 100 %.
 
 ## Build from source
 

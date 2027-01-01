@@ -35,10 +35,14 @@ enum PanelContentBuilder {
     }
 
     private static func processRows(_ processes: [TopProcess]) -> [PanelRow] {
-        (0..<TopProcessTracker.limit).map { index in
-            guard index < processes.count else { return PanelRow(label: unknown, value: "", dimmed: true) }
-            return PanelRow(label: processes[index].name, value: percent(processes[index].fraction))
-        }
+        let heading = PanelRow(
+            label: String(localized: "Top processes"), value: String(localized: "Share of the whole Mac"),
+            dimmed: true, emphasized: true)
+        return [heading]
+            + (0..<TopProcessTracker.limit).map { index in
+                guard index < processes.count else { return PanelRow(label: unknown, value: "", dimmed: true) }
+                return PanelRow(label: processes[index].name, value: percent(processes[index].fraction))
+            }
     }
 
     static func memory(_ snapshot: PanelSnapshot) -> PanelContent {

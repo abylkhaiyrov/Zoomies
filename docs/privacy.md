@@ -47,5 +47,5 @@ Only these environment variables. Nothing else from the environment of Zoomies i
 
 Zoomies reads system counters (processor, memory, disk, battery, network byte counters), the files in its own folder and
 the settings folders you add. While the panel is open it also reads the names and processor time of your processes
-through the system library `libproc`, without administrator rights, so processes of other users stay invisible. Nothing
-of that is stored or sent anywhere.
+through the system library `libproc`, without administrator rights, so processes of other users, including system
+services, stay invisible. The shares shown are of the whole Mac. Nothing of that is stored or sent anywhere.

@@ -6,7 +6,7 @@ enum DemoData {
     static let cpu = CPUBreakdown(user: 0.24, system: 0.09, idle: 0.67)
 
     static let processes = [
-        TopProcess(name: "Xcode", fraction: 0.17), TopProcess(name: "WindowServer Helper", fraction: 0.06),
+        TopProcess(name: "Xcode", fraction: 0.17), TopProcess(name: "Music", fraction: 0.06),
         TopProcess(name: "Safari", fraction: 0.03),
     ]
 
