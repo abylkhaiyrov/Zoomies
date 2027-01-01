@@ -5,6 +5,14 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The cat runs with a new 8-frame cycle: both front legs are visible in every frame, reach forward in flight and land
+  one after the other, the hind legs land apart, and the back stays nearly level. The @1x frames are drawn separately.
+
+### Fixed
+- The horse legs in frames 5 and 6 have the same thickness as in the other frames.
+- The first dog frame has the same size as the others.
+
 ## [1.3.1] - 2026-12-29
 
 ### Changed
