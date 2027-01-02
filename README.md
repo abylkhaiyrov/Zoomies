@@ -20,7 +20,8 @@ A tour of the [project page](website/index.html), which has a load slider and a 
 
 ## Features
 
-- **Three runners** (cat, dog, horse), drawn on a pixel grid after Muybridge's photographs. Each has its own tempo.
+- **Three runners** (cat, dog, horse), drawn on a pixel grid; the dog and the horse follow Muybridge's photographs.
+  Each has its own tempo.
 - **Honest speed.** The tempo follows the load on a perception curve and eases in and out; below 2 % the runner sits.
 - **A panel** with Processor (a 60-second graph and the three busiest processes of your account), Memory, Storage,
   Battery and Network, refreshed once a second only while it is open.
@@ -133,4 +134,5 @@ described in [docs/architecture.md](docs/architecture.md).
 
 ## License
 
-[MIT](LICENSE). The runner frames are original pixel drawings based on Eadweard Muybridge's public-domain photographs.
+[MIT](LICENSE). The runner frames are original pixel drawings; the dog and horse poses follow Eadweard
+Muybridge's public-domain photographs.

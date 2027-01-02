@@ -233,5 +233,33 @@ class ReleaseNotesTest(TemporaryFolderTest):
         self.assertEqual(self.notes("other").returncode, 2)
 
 
+class CatBackLineTest(unittest.TestCase):
+    CAT = SCRIPTS.parent / "art" / "runners" / "cat"
+
+    def back_line_heights(self, pattern):
+        heights = []
+        for path in sorted(self.CAT.glob(pattern)):
+            rows = [line for line in path.read_text().splitlines() if line]
+            width = len(rows[0])
+            tops = []
+            for column in range(int(width * 0.4), int(width * 0.6)):
+                filled = [index for index, row in enumerate(rows) if row[column] == "#"]
+                tops.append(min(filled))
+            heights.append(sum(tops) / len(tops))
+        return heights
+
+    def test_the_cycle_has_eight_frames_at_both_scales(self):
+        self.assertEqual(len(self.back_line_heights("frame_?.txt")), 8)
+        self.assertEqual(len(self.back_line_heights("frame_?@1x.txt")), 8)
+
+    def test_the_back_line_moves_at_most_3_px_at_2x(self):
+        heights = self.back_line_heights("frame_?.txt")
+        self.assertLessEqual(max(heights) - min(heights), 3.0)
+
+    def test_the_back_line_moves_at_most_1_5_px_at_1x(self):
+        heights = self.back_line_heights("frame_?@1x.txt")
+        self.assertLessEqual(max(heights) - min(heights), 1.5)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -17,10 +17,15 @@ All notable changes to Zoomies are documented here. The format follows
   access or a child process appears outside the listed files.
 
 ### Changed
+- The cat runs with a new 8-frame cycle: both front legs are visible in every frame, reach forward in flight and land
+  one after the other, the hind legs land apart, and the back stays nearly level. The @1x frames are drawn separately.
 - Codex now receives only a short list of environment variables (the proxy variables among them) instead of everything
   Zoomies was started with. `CODEX_HOME` is set only for an added account folder, as before.
 
 ### Fixed
+- The horse legs in frames 5 and 6 have the same thickness as in the other frames.
+- The horse keeps its tail through the whole cycle.
+- The first dog frame has the same size as the others.
 - The install steps name the right way to open the app: **Open Anyway** on macOS 15 and newer, right-click on macOS 14.
 
 ## [1.3.1] - 2026-12-29
