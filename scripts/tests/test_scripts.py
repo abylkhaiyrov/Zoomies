@@ -98,6 +98,140 @@ class SoakSummaryTest(TemporaryFolderTest):
         result = self.summarize(["t,0,,,,12.0", "t,900,0.10,2.0,1.0,12.0", "t,1800,,,,process exited"])
         self.assertEqual(result.returncode, 1, result.stdout)
 
+class NetworkAndProcessCheckTest(TemporaryFolderTest):
+    def check(self, path, source):
+        for folder in ("Zoomies", "Packages/ZoomiesCore/Sources"):
+            (self.folder / folder).mkdir(parents=True, exist_ok=True)
+        file = self.folder / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(source)
+        return run([SCRIPTS / "check-network-and-processes.sh", self.folder])
+
+    def test_the_repository_passes(self):
+        result = run([SCRIPTS / "check-network-and-processes.sh"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_listed_files_may_use_the_network_and_processes(self):
+        network = "Packages/ZoomiesCore/Sources/ZoomiesCore/ExternalIPService.swift"
+        self.assertEqual(self.check(network, "let session: URLSession\n").returncode, 0)
+        self.assertEqual(self.check("Zoomies/App/Relauncher.swift", "let process = Process()\n").returncode, 0)
+
+    def test_network_access_elsewhere_fails(self):
+        result = self.check("Zoomies/Panel/Extra.swift", "let data = URLSession.shared\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Zoomies/Panel/Extra.swift", result.stderr)
+
+    def test_a_child_process_elsewhere_fails(self):
+        for source in ("let p = Process()\n", "Process.run(url, arguments: [])\n", "let p = Process.init()\n"):
+            result = self.check("Zoomies/Services/Extra.swift", source)
+            self.assertEqual(result.returncode, 1, source)
+
+    def test_similar_names_are_not_flagged(self):
+        source = "let tool = ToolProcess(executable: url)\nlet now = ProcessInfo.processInfo.systemUptime\n"
+        self.assertEqual(self.check("Zoomies/Services/Extra.swift", source).returncode, 0)
+
+
+SIGNING_SECRETS = {
+    "DEVELOPER_ID_CERTIFICATE_P12": "Y2VydA==",
+    "DEVELOPER_ID_CERTIFICATE_PASSWORD": "password",
+    "NOTARY_KEY_P8": "a2V5",
+    "NOTARY_KEY_ID": "KEYID",
+    "NOTARY_ISSUER_ID": "ISSUER",
+}
+
+
+class SignAndPackageTest(TemporaryFolderTest):
+    def package(self, secrets, status="Accepted", identity="Developer ID Application: Test (TEAM)"):
+        log = self.folder / "calls.log"
+        stubs = {
+            "codesign": "",
+            "ditto": "",
+            "security": f"""case "$1" in
+list-keychains) echo '    "/tmp/login keychain.keychain-db"' ;;
+find-identity) echo '  1) ABC "{identity}"' ;;
+esac""",
+            "xcrun": f"""if [ "$1 $2" = "notarytool submit" ]; then echo '{{"id":"1","status":"{status}"}}'; fi""",
+        }
+        for name, body in stubs.items():
+            stub = self.folder / name
+            stub.write_text(f'#!/bin/bash\necho "{name} $*" >> "{log}"\n{body}\n')
+            stub.chmod(0o755)
+        environment = {key: value for key, value in os.environ.items() if key not in SIGNING_SECRETS}
+        environment.pop("GITHUB_OUTPUT", None)
+        environment.update(secrets)
+        environment["PATH"] = f"{self.folder}{os.pathsep}{environment['PATH']}"
+        environment["GITHUB_OUTPUT"] = str(self.folder / "output")
+        result = run([SCRIPTS / "sign-and-package.sh", "Zoomies.app", self.folder / "Zoomies.zip"], env=environment)
+        calls = log.read_text().splitlines() if log.exists() else []
+        return result, calls
+
+    def position(self, calls, prefix):
+        return [index for index, call in enumerate(calls) if call.startswith(prefix)]
+
+    def test_without_secrets_the_app_is_signed_ad_hoc(self):
+        result, calls = self.package({})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.folder / "output").read_text(), "signature=adhoc\n")
+        self.assertIn("codesign --force --deep --options runtime -s - Zoomies.app", calls)
+        self.assertEqual(self.position(calls, "xcrun"), [])
+        self.assertEqual(len(self.position(calls, "ditto")), 1)
+
+    def test_with_secrets_the_app_is_notarized_stapled_and_zipped_afterwards(self):
+        result, calls = self.package(SIGNING_SECRETS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.folder / "output").read_text(), "signature=notarized\n")
+        signed = self.position(calls, "codesign --force --options runtime --timestamp")[0]
+        submitted = self.position(calls, "xcrun notarytool submit")[0]
+        stapled = self.position(calls, "xcrun stapler staple")[0]
+        archives = self.position(calls, "ditto")
+        self.assertIn("Developer ID Application: Test (TEAM)", calls[signed])
+        self.assertIn("--wait", calls[submitted])
+        self.assertTrue(signed < archives[0] < submitted < stapled < archives[-1])
+        self.assertIn("security list-keychains -d user -s /tmp/login keychain.keychain-db", calls)
+
+    def test_a_rejected_submission_is_not_stapled(self):
+        result, calls = self.package(SIGNING_SECRETS, status="Invalid")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Invalid", result.stderr)
+        self.assertEqual(self.position(calls, "xcrun stapler"), [])
+        self.assertFalse((self.folder / "output").exists())
+
+    def test_half_configured_signing_fails_before_signing(self):
+        secrets = dict(SIGNING_SECRETS)
+        del secrets["NOTARY_KEY_ID"]
+        result, calls = self.package(secrets)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("NOTARY_KEY_ID", result.stderr)
+        self.assertEqual(calls, [])
+
+    def test_a_certificate_without_a_developer_id_fails(self):
+        result, calls = self.package(SIGNING_SECRETS, identity="Apple Development: Test (TEAM)")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.position(calls, "codesign"), [])
+
+
+class ReleaseNotesTest(TemporaryFolderTest):
+    def notes(self, signature):
+        checksum = self.folder / "zip.sha256"
+        checksum.write_text("abc123  Zoomies-v1.3.1.zip\n")
+        return run([SCRIPTS / "release-notes.sh", "v1.3.1", signature, checksum])
+
+    def test_ad_hoc_notes_explain_how_to_open_the_app(self):
+        result = self.notes("adhoc")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for expected in ("abc123", "gh attestation verify Zoomies-v1.3.1.zip", "Open Anyway", "macOS 14: right-click"):
+            self.assertIn(expected, result.stdout)
+
+    def test_notarized_notes_do_not_ask_to_bypass_gatekeeper(self):
+        result = self.notes("notarized")
+        self.assertIn("notarized by Apple", result.stdout)
+        self.assertNotIn("Open Anyway", result.stdout)
+        self.assertNotIn("xattr", result.stdout)
+
+    def test_an_unknown_signature_is_rejected(self):
+        self.assertEqual(self.notes("").returncode, 1)
+        self.assertEqual(self.notes("other").returncode, 2)
+
 
 class CatBackLineTest(unittest.TestCase):
     CAT = SCRIPTS.parent / "art" / "runners" / "cat"

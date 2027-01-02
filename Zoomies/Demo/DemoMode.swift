@@ -37,7 +37,7 @@ enum DemoMode {
     static func panelSnapshot() -> PanelSnapshot {
         PanelSnapshot(
             cpu: DemoData.cpu, cpuHistory: DemoData.cpuHistory().points(at: ProcessInfo.processInfo.systemUptime),
-            memory: DemoData.memory, storage: DemoData.storage,
+            processes: DemoData.processes, memory: DemoData.memory, storage: DemoData.storage,
             battery: BatteryPanel(info: DemoData.batteryInfo, details: DemoData.batteryDetails),
             network: CommandLine.arguments.contains("--no-network") ? nil : DemoData.network, externalIP: nil,
             networkHistory: DemoData.networkHistory())

@@ -1,11 +1,6 @@
 import Foundation
 import ZoomiesCore
 
-enum RunnerFrame: Equatable {
-    case run(Int)
-    case idle(Int)
-}
-
 @MainActor
 protocol FrameSink: AnyObject {
     func showFrame(_ frame: RunnerFrame)
@@ -18,13 +13,10 @@ final class AnimationEngine {
     var onResume: (@MainActor () -> Void)?
 
     private let timer = PeriodicTimer()
-    private var runFrameCount = 0
-    private var idleFrameCount = 0
+    private var conditions = AnimationConditions()
     private var speedFactor = 1.0
     private var load = 0.0
     private var range = SpeedRange()
-    private var lowPowerMode = false
-    private var paused = false
     private var playback = RunnerPlayback()
     private var shown: RunnerFrame?
     private var lastTick: UInt64 = 0
@@ -37,8 +29,8 @@ final class AnimationEngine {
     }
 
     func setRunner(runFrames: Int, idleFrames: Int, speedFactor: Double) {
-        runFrameCount = runFrames
-        idleFrameCount = idleFrames
+        conditions.runFrames = runFrames
+        conditions.idleFrames = idleFrames
         self.speedFactor = speedFactor
         shown = nil
         display()
@@ -47,6 +39,7 @@ final class AnimationEngine {
 
     func setLoad(_ load: Double) {
         self.load = FrameTiming.clampUnit(load)
+        guard !conditions.reduceMotion else { return }
         if playback.mode == .idle, self.load >= TempoCurve.idleExitLoad, timer.isRunning { wake() }
     }
 
@@ -55,12 +48,19 @@ final class AnimationEngine {
     }
 
     func setLowPowerMode(_ enabled: Bool) {
-        lowPowerMode = enabled
+        conditions.lowPowerMode = enabled
+    }
+
+    func setReduceMotion(_ enabled: Bool) {
+        guard enabled != conditions.reduceMotion else { return }
+        conditions.reduceMotion = enabled
+        display()
+        updateTimer()
     }
 
     func setPaused(_ paused: Bool) {
-        guard paused != self.paused else { return }
-        self.paused = paused
+        guard paused != conditions.paused else { return }
+        conditions.paused = paused
         if !paused {
             lastPoll = DispatchTime.now().uptimeNanoseconds
             onResume?()
@@ -76,20 +76,16 @@ final class AnimationEngine {
         updateTimer()
     }
 
-    private func nextInterval() -> Double {
-        var interval = playback.interval(frameCount: runFrameCount, lowPowerMode: lowPowerMode)
-        if playback.mode == .idle, pollNanoseconds > 0 { interval = min(interval, Double(pollNanoseconds) / 1e9) }
-        return FrameRateLimits.quantized(interval)
-    }
-
     private func updateTimer() {
-        if paused || (runFrameCount < 2 && pollNanoseconds == 0) {
+        conditions.pollInterval = Double(pollNanoseconds) / 1e9
+        switch conditions.plan(for: playback) {
+        case .stopped:
             timer.stop()
-            return
+        case .polling(let interval), .animating(let interval):
+            lastTick = DispatchTime.now().uptimeNanoseconds
+            scheduledInterval = interval
+            timer.start(interval: interval)
         }
-        lastTick = DispatchTime.now().uptimeNanoseconds
-        scheduledInterval = nextInterval()
-        timer.start(interval: scheduledInterval)
     }
 
     private func wake() {
@@ -98,33 +94,27 @@ final class AnimationEngine {
     }
 
     private func display() {
-        let frame: RunnerFrame
-        if playback.mode == .running, runFrameCount > 0 {
-            frame = .run(playback.runFrame(count: runFrameCount))
-        } else if idleFrameCount > 0 {
-            frame = .idle(playback.idleFrame(count: idleFrameCount))
-        } else if runFrameCount > 0 {
-            frame = .run(0)
-        } else {
-            return
-        }
-        guard frame != shown else { return }
+        guard let frame = conditions.frame(for: playback), frame != shown else { return }
         shown = frame
         sink?.showFrame(frame)
     }
 
     private func tick() {
+        guard !conditions.reduceMotion else {
+            onPoll?()
+            return
+        }
         let now = DispatchTime.now().uptimeNanoseconds
         let elapsed = Double(now &- lastTick) / 1e9
         lastTick = now
         playback.advance(
-            by: elapsed, load: load, range: range, speedFactor: speedFactor, hasIdleFrames: idleFrameCount > 0)
+            by: elapsed, load: load, range: range, speedFactor: speedFactor, hasIdleFrames: conditions.idleFrames > 0)
         display()
         if pollNanoseconds > 0, now &- lastPoll >= pollNanoseconds {
             lastPoll = now
             onPoll?()
         }
-        let next = nextInterval()
+        guard case .animating(let next) = conditions.plan(for: playback) else { return }
         if abs(next - scheduledInterval) > 1e-6 {
             scheduledInterval = next
             timer.schedule(interval: next)

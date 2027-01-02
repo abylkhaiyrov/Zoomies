@@ -20,6 +20,8 @@ final class SettingsStore {
         static let codexHomes = "codexHomes"
         static let claudeLimits = "showClaudeLimits"
         static let claudeHomes = "claudeHomes"
+        static let codexConfirmed = "codexLimitsConfirmed"
+        static let claudeConfirmed = "claudeLimitsConfirmed"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -42,7 +44,9 @@ final class SettingsStore {
             showCodexLimits: defaults.object(forKey: Key.codexLimits) as? Bool,
             codexHomes: defaults.stringArray(forKey: Key.codexHomes),
             showClaudeLimits: defaults.object(forKey: Key.claudeLimits) as? Bool,
-            claudeHomes: defaults.stringArray(forKey: Key.claudeHomes))
+            claudeHomes: defaults.stringArray(forKey: Key.claudeHomes),
+            codexLimitsConfirmed: defaults.object(forKey: Key.codexConfirmed) as? Bool,
+            claudeLimitsConfirmed: defaults.object(forKey: Key.claudeConfirmed) as? Bool)
         if SettingsMigration.needsMigration(storedVersion: defaults.integer(forKey: Key.version)) {
             Log.settings.info("migrating settings to version \(AppSettings.currentVersion)")
             persist()
@@ -90,5 +94,7 @@ final class SettingsStore {
         defaults.set(settings.codexHomes, forKey: Key.codexHomes)
         defaults.set(settings.showClaudeLimits, forKey: Key.claudeLimits)
         defaults.set(settings.claudeHomes, forKey: Key.claudeHomes)
+        defaults.set(settings.codexLimitsConfirmed, forKey: Key.codexConfirmed)
+        defaults.set(settings.claudeLimitsConfirmed, forKey: Key.claudeConfirmed)
     }
 }

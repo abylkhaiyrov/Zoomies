@@ -14,14 +14,8 @@ enum CodexLimitsReader {
 
     static func read(home: String?) -> Result<LimitReading, LimitProblem> {
         guard let executable = executable() else { return .failure(.toolMissing) }
-        return CodexLimitsClient.read(executable: executable, environment: environment(for: executable, home: home))
-    }
-
-    private static func environment(for executable: URL, home: String?) -> [String: String] {
-        var environment = ProcessInfo.processInfo.environment
-        let search = [executable.deletingLastPathComponent().path, "/opt/homebrew/bin", "/usr/local/bin"]
-        environment["PATH"] = (search + ["/usr/bin", "/bin"]).joined(separator: ":")
-        environment["CODEX_HOME"] = home
-        return environment
+        let environment = ToolEnvironment.codex(
+            current: ProcessInfo.processInfo.environment, executable: executable, home: home)
+        return CodexLimitsClient.read(executable: executable, environment: environment)
     }
 }

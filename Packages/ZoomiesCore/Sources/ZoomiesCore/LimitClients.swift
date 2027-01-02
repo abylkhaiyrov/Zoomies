@@ -3,6 +3,7 @@ import Foundation
 public enum CodexLimitsClient {
     public static let defaultTimeout = 20.0
     static let outputLimit = 1024 * 1024
+    static let arguments = ["app-server"]
     private static let requestID = 2
 
     private struct Reply: Decodable {
@@ -14,7 +15,7 @@ public enum CodexLimitsClient {
     ) -> Result<LimitReading, LimitProblem> {
         guard
             let tool = ToolProcess(
-                executable: executable, arguments: ["app-server"], environment: environment, acceptsInput: true,
+                executable: executable, arguments: Self.arguments, environment: environment, acceptsInput: true,
                 timeout: timeout, outputLimit: outputLimit)
         else { return .failure(.unavailable) }
         defer { tool.stop() }
@@ -49,7 +50,7 @@ public enum CodexLimitsClient {
 public enum ClaudeUsageClient {
     public static let defaultTimeout = 30.0
     static let outputLimit = 64 * 1024
-    private static let arguments = [
+    static let arguments = [
         "-p", "/usage", "--no-session-persistence", "--strict-mcp-config", "--settings",
         #"{"disableAllHooks":true}"#,
     ]

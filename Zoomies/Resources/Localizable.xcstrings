@@ -3534,6 +3534,267 @@
           }
         }
       }
+    },
+    "Program": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Программа"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "程序"
+          }
+        }
+      }
+    },
+    "Not found": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не найдена"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No encontrado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到"
+          }
+        }
+      }
+    },
+    "Turn On": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn On"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Show %@ limits?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@ limits?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать лимиты %@?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Mostrar los límites de %@?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示 %@ 限额？"
+          }
+        }
+      }
+    },
+    "Zoomies did not find the program on this Mac, so the setting stays off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies did not find the program on this Mac, so the setting stays off."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies не нашёл программу на этом Mac, поэтому настройка остаётся выключенной."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies no encontró el programa en este Mac, así que el ajuste sigue desactivado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies 在此 Mac 上未找到该程序，因此此设置保持关闭。"
+          }
+        }
+      }
+    },
+    "Zoomies will run this program:\n%@\n\nCommand:\n%@\n\nHow often: every 5 minutes, and when you open the panel (at most once a minute), once for each account folder.\n\nNetwork: the program, not Zoomies, contacts %@ with the sign-in it already has.\n\nZoomies does not read or store your tokens.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies will run this program:\n%@\n\nCommand:\n%@\n\nHow often: every 5 minutes, and when you open the panel (at most once a minute), once for each account folder.\n\nNetwork: the program, not Zoomies, contacts %@ with the sign-in it already has.\n\nZoomies does not read or store your tokens."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies будет запускать эту программу:\n%@\n\nКоманда:\n%@\n\nКак часто: каждые 5 минут и при открытии панели (не чаще раза в минуту), по разу на каждую папку аккаунта.\n\nСеть: в сеть выходит не Zoomies, а сама программа — она обращается к %@ со своим входом.\n\nZoomies не читает и не хранит ваши токены."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies ejecutará este programa:\n%@\n\nOrden:\n%@\n\nFrecuencia: cada 5 minutos y al abrir el panel (como máximo una vez por minuto), una vez por cada carpeta de cuenta.\n\nRed: es el programa, no Zoomies, el que contacta con %@ con la sesión que ya tiene.\n\nZoomies no lee ni guarda tus tokens."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomies 将运行此程序：\n%@\n\n命令：\n%@\n\n频率：每 5 分钟一次，打开面板时也会运行（每分钟最多一次），每个账户文件夹各运行一次。\n\n网络：联网的是该程序而不是 Zoomies，它使用已有的登录状态连接 %@。\n\nZoomies 不会读取或保存您的令牌。"
+          }
+        }
+      }
+    },
+    "Top processes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top processes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Топ процессов"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesos principales"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "占用最高的进程"
+          }
+        }
+      }
+    },
+    "Share of the whole Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of the whole Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доля всего Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte de todo el Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "占整台 Mac 的比例"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

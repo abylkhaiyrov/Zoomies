@@ -28,6 +28,10 @@
 `project.yml` includes the whole `Zoomies/` folder. After adding or moving a file, run `xcodegen generate` and commit
 `Zoomies.xcodeproj`.
 
+## Releases
+
+See [releasing.md](releasing.md).
+
 ## Pictures and videos
 
 Run every command from the repository root.
@@ -63,9 +67,21 @@ The page repeats the tempo curve of `ZoomiesCore` in `website/main.js`, and the 
 ## AI limits
 
 See [ai-limits.md](ai-limits.md). Parsing lives in `ZoomiesCore/AILimits.swift`, account naming in
-`LimitAccountPlan.swift`, and running the tools with a deadline and an output limit in `LimitClients.swift` and
-`ToolProcess.swift`. `Zoomies/Services/LimitsService.swift` schedules the reads; `CodexLimitsReader.swift` and
-`ClaudeUsageReader.swift` find the programs and set their environment.
+`LimitAccountPlan.swift`, their environment and command line in `LimitTools.swift`, and running the tools with a
+deadline and an output limit in `LimitClients.swift` and `ToolProcess.swift`. `Zoomies/Services/LimitsService.swift` schedules the reads; `CodexLimitsReader.swift` and
+`ClaudeUsageReader.swift` find the programs.
+
+## Panel and animation
+
+`ZoomiesCore/TopProcesses.swift` ranks processes by the processor time between two samples;
+`Zoomies/Services/ProcessProbe.swift` takes the samples while the panel is open. `AnimationConditions` in
+`ZoomiesCore/Animation.swift` decides which frame to show and how often to wake, including pause and Reduce motion.
+
+## Network and processes
+
+What runs and what goes to the network is listed in [privacy.md](privacy.md). CI runs
+`scripts/check-network-and-processes.sh`, which fails when `URLSession` or `Process` appears in a file that the script
+does not list.
 
 ## Tests
 
