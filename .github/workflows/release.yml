@@ -4,8 +4,7 @@ on:
   push:
     tags: ["v*.*.*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
   XCODE_VERSION: "26.6"
@@ -14,6 +13,10 @@ env:
 jobs:
   release:
     runs-on: macos-26
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -38,37 +41,32 @@ jobs:
             -destination 'generic/platform=macOS' -derivedDataPath build \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" build
 
-      - name: Ad-hoc sign and package
+      - name: Sign, notarize when the secrets exist, and package
+        id: package
+        env:
+          DEVELOPER_ID_CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
+          DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
           APP=build/Build/Products/Release/Zoomies.app
-          codesign --force --deep --options runtime -s - "$APP"
-          codesign --verify --deep --strict "$APP"
           lipo -archs "$APP/Contents/MacOS/Zoomies" | tr ' ' '\n' | sort | paste -sd' ' - | grep -qx "arm64 x86_64"
           scripts/check-no-demo.sh "$APP"
-          ditto -c -k --keepParent "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
+          scripts/sign-and-package.sh "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
           scripts/check-size.sh "$APP" "Zoomies-${GITHUB_REF_NAME}.zip"
           shasum -a 256 "Zoomies-${GITHUB_REF_NAME}.zip" > "Zoomies-${GITHUB_REF_NAME}.zip.sha256"
 
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: Zoomies-${{ github.ref_name }}.zip
+
       - name: Release notes from CHANGELOG.md
+        env:
+          SIGNATURE: ${{ steps.package.outputs.signature }}
         run: |
-          python3 scripts/changelog-section.py "$GITHUB_REF_NAME" > release-section.md
-          {
-            if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-              echo "Release candidate. Please try it and report problems before the final release."
-              echo
-            fi
-            cat release-section.md
-            echo
-            echo "### SHA-256"
-            echo
-            echo '```'
-            cat "Zoomies-${GITHUB_REF_NAME}.zip.sha256"
-            echo '```'
-            echo
-            echo "### Install"
-            echo
-            echo "Unzip, move \`Zoomies.app\` to \`/Applications\` and open it. Zoomies is not notarized: on the first launch right-click the app and choose **Open**, or run \`xattr -dr com.apple.quarantine /Applications/Zoomies.app\`. Details: [README](https://github.com/abylkhaiyrov/Zoomies#install)."
-          } > notes.md
+          scripts/release-notes.sh "$GITHUB_REF_NAME" "$SIGNATURE" "Zoomies-${GITHUB_REF_NAME}.zip.sha256" > notes.md
 
       - name: Publish
         env:
