@@ -61,7 +61,7 @@ jobs:
               -o "../build/zoomies-$arch.exe" ./cmd/zoomies
           done
 
-      - name: Ten minutes in the tray, idle, under load and with a theme change
+      - name: Ten minutes of report.bat, idle, under load and with a theme change
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -75,7 +75,9 @@ jobs:
           $folder = Join-Path $env:RUNNER_TEMP 'zoomies-run'
           New-Item -ItemType Directory -Force -Path $folder | Out-Null
           Copy-Item build/zoomies-amd64.exe (Join-Path $folder 'zoomies.exe')
-          $program = Start-Process -FilePath (Join-Path $folder 'zoomies.exe') -ArgumentList '--report' -PassThru
+          Copy-Item desktop/packaging/windows/report.bat $folder
+          $output = Join-Path $env:RUNNER_TEMP 'report-bat.txt'
+          $program = Start-Process cmd -ArgumentList '/c', 'report.bat < nul' -WorkingDirectory $folder -RedirectStandardOutput $output -PassThru
 
           Start-Sleep -Seconds 120
           $load = 1..[int]$env:NUMBER_OF_PROCESSORS | ForEach-Object {
@@ -87,7 +89,10 @@ jobs:
           $load | Stop-Process -Force
           Start-Sleep -Seconds 60
           Set-TaskbarLight 0
-          if (-not $program.WaitForExit(600000)) { $program | Stop-Process -Force; throw 'the report did not finish' }
+          if (-not $program.WaitForExit(600000)) { Stop-Process -Name zoomies, cmd -Force; throw 'the report did not finish' }
+          $console = Get-Content $output -Raw -Encoding utf8
+          Write-Host $console
+          if ($console -notmatch 'Готово') { throw 'report.bat did not confirm that the report was saved' }
 
           $report = Get-Content (Join-Path $folder 'zoomies-report.txt') -Raw -Encoding utf8
           Write-Host $report
