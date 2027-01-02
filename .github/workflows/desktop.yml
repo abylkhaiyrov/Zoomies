@@ -117,3 +117,69 @@ jobs:
           if ($report -notmatch 'тема светлая') { $failures += 'the theme change was not picked up' }
           if ($report -notmatch 'Ошибки:\r?\n  нет') { $failures += 'the report lists errors' }
           if ($failures) { throw ($failures -join '; ') }
+
+  screenshot:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Build
+        shell: bash
+        working-directory: desktop
+        run: go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=ci" -o ../build/zoomies.exe ./cmd/zoomies
+
+      - name: Pictures of the taskbar with the cat, dark and light
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -Namespace Zoomies -Name Native -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr first, string second, uint flags, uint timeout, out UIntPtr result);'
+          $theme = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          if (-not (Test-Path $theme)) { New-Item -Path $theme -Force | Out-Null }
+          function Set-TaskbarLight([int]$value) {
+            Set-ItemProperty -Path $theme -Name SystemUsesLightTheme -Value $value -Type DWord
+            $result = [UIntPtr]::Zero
+            [void][Zoomies.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 5000, [ref]$result)
+          }
+          function Save-Taskbar([string]$name) {
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $screen = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($screen)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $screen.Save("build/shots/$name-screen.png")
+            $part = New-Object System.Drawing.Rectangle ($bounds.Width - 360), ($bounds.Height - 48), 360, 48
+            $zoomed = New-Object System.Drawing.Bitmap 2160, 288
+            $canvas = [System.Drawing.Graphics]::FromImage($zoomed)
+            $canvas.InterpolationMode = 'NearestNeighbor'
+            $canvas.PixelOffsetMode = 'Half'
+            $canvas.DrawImage($screen, (New-Object System.Drawing.Rectangle 0, 0, 2160, 288), $part, 'Pixel')
+            $zoomed.Save("build/shots/$name-corner.png")
+          }
+          New-Item -ItemType Directory -Force -Path build/shots | Out-Null
+          Set-TaskbarLight 0
+          $program = Start-Process -FilePath build/zoomies.exe -PassThru
+          Start-Sleep -Seconds 10
+          Get-ChildItem 'HKCU:\Control Panel\NotifyIconSettings' -ErrorAction SilentlyContinue |
+            Where-Object { (Get-ItemProperty $_.PSPath).ExecutablePath -like '*zoomies*' } |
+            ForEach-Object { Set-ItemProperty -Path $_.PSPath -Name IsPromoted -Value 1 -Type DWord }
+          Start-Sleep -Seconds 5
+          Save-Taskbar 'dark'
+          Set-TaskbarLight 1
+          Start-Sleep -Seconds 5
+          Save-Taskbar 'light'
+          Set-TaskbarLight 0
+          $program | Stop-Process -Force
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: taskbar-pictures
+          path: build/shots
+          if-no-files-found: error
