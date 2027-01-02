@@ -167,3 +167,13 @@ func TestAFailedUploadIsRetried(t *testing.T) {
 		t.Error(host.uploads, results.ErrorCount())
 	}
 }
+
+func TestHandlesAreRecordedEveryMinute(t *testing.T) {
+	host := &fakeHost{appearance: dark(16)}
+	a, results := start(t, host, 3*time.Minute)
+	run(a, time.Unix(0, 0), 4*time.Minute)
+	text := results.Text()
+	if strings.Count(text, ": 20 / 12 / 90") != 3 {
+		t.Error(text)
+	}
+}

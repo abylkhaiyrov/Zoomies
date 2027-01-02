@@ -17,6 +17,7 @@ import (
 const (
 	SamplePeriod = time.Second
 	Warmup       = 5 * time.Second
+	MarkPeriod   = time.Minute
 )
 
 type Appearance struct {
@@ -55,6 +56,7 @@ type App struct {
 	started      time.Time
 	stepped      time.Time
 	sampled      time.Time
+	marked       time.Time
 	processTime  time.Duration
 	baselineDone bool
 }
@@ -190,6 +192,10 @@ func (a *App) measure(now time.Time, wall time.Duration) {
 	}
 	a.processTime = usage.ProcessTime
 	a.report.End = usage.Handles
+	if a.marked.IsZero() || now.Sub(a.marked) >= MarkPeriod {
+		a.marked = now
+		a.report.Mark(now.Sub(a.started), usage.Handles)
+	}
 	a.report.WorkingSet.Add(float64(usage.WorkingSet))
 	a.report.Private.Add(float64(usage.Private))
 }

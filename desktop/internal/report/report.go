@@ -63,6 +63,7 @@ type Report struct {
 	End         Handles
 	Frames      int
 	changes     []string
+	timeline    []string
 	errors      map[string]int
 }
 
@@ -71,6 +72,13 @@ const maxChanges = 20
 func (r *Report) Change(at time.Duration, what string) {
 	if len(r.changes) < maxChanges {
 		r.changes = append(r.changes, fmt.Sprintf("%s: %s", clock(at), what))
+	}
+}
+
+func (r *Report) Mark(at time.Duration, handles Handles) {
+	if len(r.timeline) < maxChanges {
+		line := fmt.Sprintf("%s: %d / %d / %d", clock(at), handles.GDI, handles.User, handles.Kernel)
+		r.timeline = append(r.timeline, line)
 	}
 }
 
@@ -116,6 +124,11 @@ func (r *Report) Text() string {
 	line("Дескрипторы системы: в начале %d, в конце %d", r.Start.Kernel, r.End.Kernel)
 	line("Временные файлы иконок: в начале %d, в конце %d", r.Start.TmpIcon, r.End.TmpIcon)
 	line("Сменено кадров: %d", r.Frames)
+	line("")
+	line("Дескрипторы по минутам (GDI / USER / системы):")
+	for _, mark := range r.timeline {
+		line("  %s", mark)
+	}
 	line("")
 	line("Изменения во время проверки:")
 	if len(r.changes) == 0 {
