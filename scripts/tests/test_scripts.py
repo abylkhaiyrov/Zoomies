@@ -98,6 +98,38 @@ class SoakSummaryTest(TemporaryFolderTest):
         result = self.summarize(["t,0,,,,12.0", "t,900,0.10,2.0,1.0,12.0", "t,1800,,,,process exited"])
         self.assertEqual(result.returncode, 1, result.stdout)
 
+class NetworkAndProcessCheckTest(TemporaryFolderTest):
+    def check(self, path, source):
+        for folder in ("Zoomies", "Packages/ZoomiesCore/Sources"):
+            (self.folder / folder).mkdir(parents=True, exist_ok=True)
+        file = self.folder / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(source)
+        return run([SCRIPTS / "check-network-and-processes.sh", self.folder])
+
+    def test_the_repository_passes(self):
+        result = run([SCRIPTS / "check-network-and-processes.sh"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_listed_files_may_use_the_network_and_processes(self):
+        network = "Packages/ZoomiesCore/Sources/ZoomiesCore/ExternalIPService.swift"
+        self.assertEqual(self.check(network, "let session: URLSession\n").returncode, 0)
+        self.assertEqual(self.check("Zoomies/App/Relauncher.swift", "let process = Process()\n").returncode, 0)
+
+    def test_network_access_elsewhere_fails(self):
+        result = self.check("Zoomies/Panel/Extra.swift", "let data = URLSession.shared\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Zoomies/Panel/Extra.swift", result.stderr)
+
+    def test_a_child_process_elsewhere_fails(self):
+        for source in ("let p = Process()\n", "Process.run(url, arguments: [])\n", "let p = Process.init()\n"):
+            result = self.check("Zoomies/Services/Extra.swift", source)
+            self.assertEqual(result.returncode, 1, source)
+
+    def test_similar_names_are_not_flagged(self):
+        source = "let tool = ToolProcess(executable: url)\nlet now = ProcessInfo.processInfo.systemUptime\n"
+        self.assertEqual(self.check("Zoomies/Services/Extra.swift", source).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,7 @@ protocol SettingsHost: AnyObject {
     var limitAccounts: [LimitAccount] { get }
     func setShowCodexLimits(_ show: Bool)
     func setShowClaudeLimits(_ show: Bool)
+    func limitProgram(_ provider: LimitProvider) -> String?
     func addLimitFolder(_ provider: LimitProvider)
     func removeLimitFolder(_ path: String)
 }
@@ -34,6 +35,8 @@ final class SettingsModel {
     private(set) var launchAtLogin = false
     private(set) var launchAvailable = true
     private(set) var language: AppLanguage
+    private(set) var codexProgram: String?
+    private(set) var claudeProgram: String?
 
     init(host: any SettingsHost) {
         self.host = host
@@ -47,6 +50,8 @@ final class SettingsModel {
         language = host.language
         launchAtLogin = host.launchAtLoginEnabled
         launchAvailable = host.launchAtLoginAvailable
+        codexProgram = host.limitProgram(.codex)
+        claudeProgram = host.limitProgram(.claude)
         runners = host.runnerCatalog.entries.filter { $0.descriptor != nil }
         sources = Localized.speedSources(metrics: host.customMetrics.metrics, limits: host.limitAccounts)
     }

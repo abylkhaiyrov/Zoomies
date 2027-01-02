@@ -44,6 +44,7 @@ struct SettingsView: View {
     private var codexSection: some View {
         Section {
             Toggle("Show Codex Limits", isOn: $model.showCodexLimits)
+            programRow(model.codexProgram)
             if model.showCodexLimits {
                 folderRows(model.settings.codexHomes)
                 Button("Add Codex Folder…") { model.addLimitFolder(.codex) }
@@ -58,6 +59,7 @@ struct SettingsView: View {
     private var claudeSection: some View {
         Section {
             Toggle("Show Claude Limits", isOn: $model.showClaudeLimits)
+            programRow(model.claudeProgram)
             if model.showClaudeLimits {
                 folderRows(model.settings.claudeHomes)
                 Button("Add Claude Folder…") { model.addLimitFolder(.claude) }
@@ -66,6 +68,20 @@ struct SettingsView: View {
             Text("Claude Code Limits")
         } footer: {
             Text("Reads limits through Claude Code on this Mac, which contacts Anthropic. Off by default.")
+        }
+    }
+
+    private func programRow(_ path: String?) -> some View {
+        LabeledContent("Program") {
+            if let path {
+                Text(verbatim: path)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .help(path)
+            } else {
+                Text("Not found")
+            }
         }
     }
 

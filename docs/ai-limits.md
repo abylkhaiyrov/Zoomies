@@ -3,6 +3,10 @@
 Zoomies shows how much of your Codex and Claude Code limits is used and when each window resets. It never asks you to
 sign in and never stores a password or token: you sign in inside Codex or Claude Code themselves.
 
+The first time you turn a limits setting on, Zoomies shows the full path of the program it found, the exact command,
+how often it runs and who it contacts. Cancel leaves the setting off. Settings always show the program in use. What each
+program receives from Zoomies is listed in [privacy.md](privacy.md).
+
 ## Codex
 
 Turn on **Settings → Codex Limits → Show Codex Limits**. Zoomies starts `codex app-server`, calls

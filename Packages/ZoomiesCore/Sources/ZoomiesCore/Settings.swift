@@ -11,12 +11,15 @@ public struct AppSettings: Sendable, Equatable {
     public var codexHomes: [String]
     public var showClaudeLimits: Bool
     public var claudeHomes: [String]
+    public var codexLimitsConfirmed: Bool
+    public var claudeLimitsConfirmed: Bool
 
     public init(
         runnerID: String = defaultRunnerID, speedSource: SpeedSourceKind = .cpu,
         showPercent: Bool = true, speedRange: SpeedRange = SpeedRange(), showExternalIP: Bool = false,
         showCodexLimits: Bool = false, codexHomes: [String] = [],
-        showClaudeLimits: Bool = false, claudeHomes: [String] = []
+        showClaudeLimits: Bool = false, claudeHomes: [String] = [],
+        codexLimitsConfirmed: Bool = false, claudeLimitsConfirmed: Bool = false
     ) {
         self.runnerID = runnerID
         self.speedSource = speedSource
@@ -27,12 +30,15 @@ public struct AppSettings: Sendable, Equatable {
         self.codexHomes = codexHomes
         self.showClaudeLimits = showClaudeLimits
         self.claudeHomes = claudeHomes
+        self.codexLimitsConfirmed = codexLimitsConfirmed
+        self.claudeLimitsConfirmed = claudeLimitsConfirmed
     }
 
     public init(
         runnerID: String?, speedSource: String?, showPercent: Bool?, slowInterval: Double?,
         fastInterval: Double?, showExternalIP: Bool? = nil, showCodexLimits: Bool? = nil, codexHomes: [String]? = nil,
-        showClaudeLimits: Bool? = nil, claudeHomes: [String]? = nil
+        showClaudeLimits: Bool? = nil, claudeHomes: [String]? = nil, codexLimitsConfirmed: Bool? = nil,
+        claudeLimitsConfirmed: Bool? = nil
     ) {
         let runner = runnerID.flatMap { RunnerValidator.isValidID($0) ? $0 : nil }
         self.init(
@@ -44,7 +50,26 @@ public struct AppSettings: Sendable, Equatable {
                 fastInterval: fastInterval ?? SpeedRange.defaultFast),
             showExternalIP: showExternalIP ?? false, showCodexLimits: showCodexLimits ?? false,
             codexHomes: codexHomes ?? [], showClaudeLimits: showClaudeLimits ?? false,
-            claudeHomes: claudeHomes ?? [])
+            claudeHomes: claudeHomes ?? [], codexLimitsConfirmed: codexLimitsConfirmed ?? false,
+            claudeLimitsConfirmed: claudeLimitsConfirmed ?? false)
+    }
+
+    public func needsLimitsConsent(_ provider: LimitProvider) -> Bool {
+        switch provider {
+        case .codex: !codexLimitsConfirmed
+        case .claude: !claudeLimitsConfirmed
+        }
+    }
+
+    public mutating func setLimits(_ provider: LimitProvider, shown: Bool) {
+        switch provider {
+        case .codex:
+            showCodexLimits = shown
+            codexLimitsConfirmed = codexLimitsConfirmed || shown
+        case .claude:
+            showClaudeLimits = shown
+            claudeLimitsConfirmed = claudeLimitsConfirmed || shown
+        }
     }
 }
 

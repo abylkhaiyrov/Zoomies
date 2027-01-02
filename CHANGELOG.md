@@ -5,6 +5,16 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The first time you turn on Codex or Claude limits, Zoomies shows the program it found, the exact command, how often it
+  runs and who it contacts, and stays off unless you agree. Settings show the program in use.
+- [docs/privacy.md](docs/privacy.md) lists every program, address and moment of network access; CI fails when network
+  access or a child process appears outside the listed files.
+
+### Changed
+- Codex now receives only a short list of environment variables (the proxy variables among them) instead of everything
+  Zoomies was started with. `CODEX_HOME` is set only for an added account folder, as before.
+
 ## [1.3.1] - 2026-12-29
 
 ### Changed

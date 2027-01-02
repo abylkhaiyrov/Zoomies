@@ -79,6 +79,9 @@ Anthropic for your limits with the sign-in they already have. Zoomies never sees
 minutes, 3-second timeout) and shows the address it returns. That service can see your external IP address, as every
 website you visit does, and only while this setting is on. Nothing else leaves your Mac.
 
+The first time you turn on a limits setting, Zoomies shows the program it found and the exact command, and stays off
+unless you agree. Every setting, command and address: [docs/privacy.md](docs/privacy.md).
+
 ## Performance
 
 Release build on an Apple M2 Pro, macOS 26, measured with `proc_pid_rusage`:
