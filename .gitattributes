@@ -1,0 +1,4 @@
+*.go text eol=lf
+desktop/** text eol=lf
+art/tray/** text eol=lf
+desktop/packaging/windows/report.bat text eol=crlf

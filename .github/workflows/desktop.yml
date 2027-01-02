@@ -1,0 +1,194 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "art/tray/**", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["desktop/**", "art/tray/**", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: "0"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Format and vet
+        shell: bash
+        working-directory: desktop
+        run: |
+          unformatted=$(gofmt -l . ../art/tray)
+          test -z "$unformatted" || { echo "::error::gofmt: $unformatted"; exit 1; }
+          go vet ./...
+
+      - name: Windows layer tests (CPU, theme, DPI, icons)
+        shell: bash
+        working-directory: desktop
+        env:
+          ZOOMIES_CI: "1"
+        run: go test -v ./internal/winsys
+
+      - name: Logic tests and coverage (>= 80 %)
+        shell: bash
+        working-directory: desktop
+        run: |
+          go test ./internal/hygiene
+          go test -coverprofile=coverage.out $(go list ./internal/... | grep -v -e winsys -e hygiene)
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ { sub(/%/, "", $NF); print $NF }')
+          echo "logic coverage: $total%"
+          awk -v total="$total" 'BEGIN { exit !(total >= 80) }'
+
+      - name: Build amd64 and arm64
+        shell: bash
+        working-directory: desktop
+        run: |
+          for arch in amd64 arm64; do
+            GOARCH=$arch go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=ci" \
+              -o "../build/zoomies-$arch.exe" ./cmd/zoomies
+          done
+
+      - name: Ten minutes of report.bat, idle, under load and with a theme change
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+          function Set-TaskbarLight([int]$value) {
+            Set-ItemProperty -Path $key -Name SystemUsesLightTheme -Value $value -Type DWord
+          }
+          Set-TaskbarLight 0
+
+          $folder = Join-Path $env:RUNNER_TEMP 'zoomies-run'
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          Copy-Item build/zoomies-amd64.exe (Join-Path $folder 'zoomies.exe')
+          Copy-Item desktop/packaging/windows/report.bat $folder
+          $output = Join-Path $env:RUNNER_TEMP 'report-bat.txt'
+          $program = Start-Process cmd -ArgumentList '/c', 'report.bat < nul' -WorkingDirectory $folder -RedirectStandardOutput $output -PassThru
+
+          Start-Sleep -Seconds 120
+          $load = 1..[int]$env:NUMBER_OF_PROCESSORS | ForEach-Object {
+            Start-Process pwsh -ArgumentList '-NoProfile', '-Command', 'while ($true) {}' -PassThru -WindowStyle Hidden
+          }
+          Start-Sleep -Seconds 180
+          Set-TaskbarLight 1
+          Start-Sleep -Seconds 60
+          $load | Stop-Process -Force
+          Start-Sleep -Seconds 60
+          Set-TaskbarLight 0
+          if (-not $program.WaitForExit(600000)) { Stop-Process -Name zoomies, cmd -Force; throw 'the report did not finish' }
+          $console = Get-Content $output -Raw -Encoding utf8
+          Write-Host $console
+          if ($console -notmatch 'Готово') { throw 'report.bat did not confirm that the report was saved' }
+
+          $report = Get-Content (Join-Path $folder 'zoomies-report.txt') -Raw -Encoding utf8
+          Write-Host $report
+          if ($report -match 'значок в панели задач не создан') {
+            Write-Host '::warning::The notification area is not available on this runner'
+            exit 0
+          }
+
+          $failures = @()
+          function Read-Numbers([string]$pattern) {
+            if ($report -notmatch $pattern) { throw "the report has no line matching $pattern" }
+            return [double]$Matches[1], [double]$Matches[2]
+          }
+          $start, $end = Read-Numbers 'Дескрипторы GDI: в начале (\d+), в конце (\d+)'
+          if ($end - $start -gt 2) { $failures += "GDI objects grew from $start to $end" }
+          $start, $end = Read-Numbers 'Дескрипторы USER: в начале (\d+), в конце (\d+)'
+          if ($report -notmatch '(?m)^  06:\d\d: \d+ / (\d+) / \d+') { throw 'the report has no record of the sixth minute' }
+          $settled = [int]$Matches[1]
+          if ($end -gt $settled -or $end - $start -gt 5) {
+            $failures += "USER objects went from $start to $settled after six minutes and to $end at the end"
+          }
+          $start, $end = Read-Numbers 'Временные файлы иконок: в начале (\d+), в конце (\d+)'
+          if ($end -gt $start) { $failures += "temporary icon files grew from $start to $end" }
+          $mean, $peak = Read-Numbers 'одного ядра: средний ([\d.]+), максимальный ([\d.]+)'
+          if ($mean -gt 0.5) { $failures += "mean CPU $mean % of one core" }
+          $mean, $peak = Read-Numbers 'рабочий набор, МБ: средняя ([\d.]+), максимальная ([\d.]+)'
+          if ($peak -gt 30) { $failures += "working set $peak MB" }
+          $mean, $peak = Read-Numbers 'циклов в секунду: средняя ([\d.]+), максимальная ([\d.]+)'
+          if ($peak -lt 2) { $failures += "the cat never ran fast, peak $peak cycles per second" }
+          if ($report -notmatch 'Панель задач найдена: да') { $failures += 'no taskbar' }
+          if ($report -notmatch 'тема светлая') { $failures += 'the theme change was not picked up' }
+          if ($report -notmatch 'Ошибки:\r?\n  нет') { $failures += 'the report lists errors' }
+          if ($failures) { throw ($failures -join '; ') }
+
+  screenshot:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Build
+        shell: bash
+        working-directory: desktop
+        run: go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=ci" -o ../build/zoomies.exe ./cmd/zoomies
+
+      - name: Pictures of the taskbar with the cat, dark and light
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -Namespace Zoomies -Name Native -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr first, string second, uint flags, uint timeout, out UIntPtr result);'
+          $theme = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          if (-not (Test-Path $theme)) { New-Item -Path $theme -Force | Out-Null }
+          function Set-TaskbarLight([int]$value) {
+            Set-ItemProperty -Path $theme -Name SystemUsesLightTheme -Value $value -Type DWord
+            $result = [UIntPtr]::Zero
+            [void][Zoomies.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 5000, [ref]$result)
+          }
+          function Save-Taskbar([string]$name) {
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $screen = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($screen)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $screen.Save("build/shots/$name-screen.png")
+            $part = New-Object System.Drawing.Rectangle ($bounds.Width - 360), ($bounds.Height - 48), 360, 48
+            $zoomed = New-Object System.Drawing.Bitmap 2160, 288
+            $canvas = [System.Drawing.Graphics]::FromImage($zoomed)
+            $canvas.InterpolationMode = 'NearestNeighbor'
+            $canvas.PixelOffsetMode = 'Half'
+            $canvas.DrawImage($screen, (New-Object System.Drawing.Rectangle 0, 0, 2160, 288), $part, 'Pixel')
+            $zoomed.Save("build/shots/$name-corner.png")
+          }
+          New-Item -ItemType Directory -Force -Path build/shots | Out-Null
+          Set-TaskbarLight 0
+          $program = Start-Process -FilePath build/zoomies.exe -PassThru
+          Start-Sleep -Seconds 10
+          Get-ChildItem 'HKCU:\Control Panel\NotifyIconSettings' -ErrorAction SilentlyContinue |
+            Where-Object { (Get-ItemProperty $_.PSPath).ExecutablePath -like '*zoomies*' } |
+            ForEach-Object { Set-ItemProperty -Path $_.PSPath -Name IsPromoted -Value 1 -Type DWord }
+          Start-Sleep -Seconds 5
+          Save-Taskbar 'dark'
+          Set-TaskbarLight 1
+          Start-Sleep -Seconds 5
+          Save-Taskbar 'light'
+          Set-TaskbarLight 0
+          $program | Stop-Process -Force
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: taskbar-pictures
+          path: build/shots
+          if-no-files-found: error

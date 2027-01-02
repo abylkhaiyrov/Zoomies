@@ -7,6 +7,7 @@
 | `Packages/ZoomiesCore/` | Logic without AppKit: tempo, metrics, runners, limits, external IP, settings. All unit tests live here. |
 | `Zoomies/` | The macOS app. |
 | `art/` | Runner frames as text grids and the icon source. |
+| `desktop/` | Go port for the Windows notification area, in progress. Its cat frames are in `art/tray/`. |
 | `scripts/` | Build, check and picture scripts. Their tests are in `scripts/tests/`. |
 | `docs/` | Formats, pictures, videos and this page. |
 | `website/` | Static project page. |
