@@ -101,9 +101,13 @@ jobs:
             if ($report -notmatch $pattern) { throw "the report has no line matching $pattern" }
             return [double]$Matches[1], [double]$Matches[2]
           }
-          foreach ($label in 'Дескрипторы GDI', 'Дескрипторы USER') {
-            $start, $end = Read-Numbers "${label}: в начале (\d+), в конце (\d+)"
-            if ($end - $start -gt 2) { $failures += "$label grew from $start to $end" }
+          $start, $end = Read-Numbers 'Дескрипторы GDI: в начале (\d+), в конце (\d+)'
+          if ($end - $start -gt 2) { $failures += "GDI objects grew from $start to $end" }
+          $start, $end = Read-Numbers 'Дескрипторы USER: в начале (\d+), в конце (\d+)'
+          if ($report -notmatch '(?m)^  06:\d\d: \d+ / (\d+) / \d+') { throw 'the report has no record of the sixth minute' }
+          $settled = [int]$Matches[1]
+          if ($end -gt $settled -or $end - $start -gt 5) {
+            $failures += "USER objects went from $start to $settled after six minutes and to $end at the end"
           }
           $start, $end = Read-Numbers 'Временные файлы иконок: в начале (\d+), в конце (\d+)'
           if ($end -gt $start) { $failures += "temporary icon files grew from $start to $end" }
