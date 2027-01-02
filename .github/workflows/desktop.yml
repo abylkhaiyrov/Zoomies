@@ -1,0 +1,119 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "art/tray/**", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["desktop/**", "art/tray/**", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: "0"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Format and vet
+        shell: bash
+        working-directory: desktop
+        run: |
+          unformatted=$(gofmt -l . ../art/tray)
+          test -z "$unformatted" || { echo "::error::gofmt: $unformatted"; exit 1; }
+          go vet ./...
+
+      - name: Windows layer tests (CPU, theme, DPI, icons)
+        shell: bash
+        working-directory: desktop
+        env:
+          ZOOMIES_CI: "1"
+        run: go test -v ./internal/winsys
+
+      - name: Logic tests and coverage (>= 80 %)
+        shell: bash
+        working-directory: desktop
+        run: |
+          go test ./internal/hygiene
+          go test -coverprofile=coverage.out $(go list ./internal/... | grep -v -e winsys -e hygiene)
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ { sub(/%/, "", $NF); print $NF }')
+          echo "logic coverage: $total%"
+          awk -v total="$total" 'BEGIN { exit !(total >= 80) }'
+
+      - name: Build amd64 and arm64
+        shell: bash
+        working-directory: desktop
+        run: |
+          for arch in amd64 arm64; do
+            GOARCH=$arch go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=ci" \
+              -o "../build/zoomies-$arch.exe" ./cmd/zoomies
+          done
+
+      - name: Ten minutes in the tray, idle, under load and with a theme change
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+          function Set-TaskbarLight([int]$value) {
+            Set-ItemProperty -Path $key -Name SystemUsesLightTheme -Value $value -Type DWord
+          }
+          Set-TaskbarLight 0
+
+          $folder = Join-Path $env:RUNNER_TEMP 'zoomies-run'
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          Copy-Item build/zoomies-amd64.exe (Join-Path $folder 'zoomies.exe')
+          $program = Start-Process -FilePath (Join-Path $folder 'zoomies.exe') -ArgumentList '--report' -PassThru
+
+          Start-Sleep -Seconds 120
+          $load = 1..[int]$env:NUMBER_OF_PROCESSORS | ForEach-Object {
+            Start-Process pwsh -ArgumentList '-NoProfile', '-Command', 'while ($true) {}' -PassThru -WindowStyle Hidden
+          }
+          Start-Sleep -Seconds 180
+          Set-TaskbarLight 1
+          Start-Sleep -Seconds 60
+          $load | Stop-Process -Force
+          Start-Sleep -Seconds 60
+          Set-TaskbarLight 0
+          if (-not $program.WaitForExit(600000)) { $program | Stop-Process -Force; throw 'the report did not finish' }
+
+          $report = Get-Content (Join-Path $folder 'zoomies-report.txt') -Raw -Encoding utf8
+          Write-Host $report
+          if ($report -match 'значок в панели задач не создан') {
+            Write-Host '::warning::The notification area is not available on this runner'
+            exit 0
+          }
+
+          $failures = @()
+          function Read-Numbers([string]$pattern) {
+            if ($report -notmatch $pattern) { throw "the report has no line matching $pattern" }
+            return [double]$Matches[1], [double]$Matches[2]
+          }
+          foreach ($label in 'Дескрипторы GDI', 'Дескрипторы USER') {
+            $start, $end = Read-Numbers "${label}: в начале (\d+), в конце (\d+)"
+            if ($end - $start -gt 2) { $failures += "$label grew from $start to $end" }
+          }
+          $start, $end = Read-Numbers 'Временные файлы иконок: в начале (\d+), в конце (\d+)'
+          if ($end -gt $start) { $failures += "temporary icon files grew from $start to $end" }
+          $mean, $peak = Read-Numbers 'одного ядра: средний ([\d.]+), максимальный ([\d.]+)'
+          if ($mean -gt 0.5) { $failures += "mean CPU $mean % of one core" }
+          $mean, $peak = Read-Numbers 'рабочий набор, МБ: средняя ([\d.]+), максимальная ([\d.]+)'
+          if ($peak -gt 30) { $failures += "working set $peak MB" }
+          $mean, $peak = Read-Numbers 'циклов в секунду: средняя ([\d.]+), максимальная ([\d.]+)'
+          if ($peak -lt 2) { $failures += "the cat never ran fast, peak $peak cycles per second" }
+          if ($report -notmatch 'Панель задач найдена: да') { $failures += 'no taskbar' }
+          if ($report -notmatch 'тема светлая') { $failures += 'the theme change was not picked up' }
+          if ($report -notmatch 'Ошибки:\r?\n  нет') { $failures += 'the report lists errors' }
+          if ($failures) { throw ($failures -join '; ') }

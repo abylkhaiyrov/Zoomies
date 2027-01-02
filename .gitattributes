@@ -1,0 +1,3 @@
+*.go text eol=lf
+desktop/** text eol=lf
+art/tray/** text eol=lf
