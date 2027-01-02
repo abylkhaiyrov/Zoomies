@@ -6,9 +6,11 @@ import ZoomiesCore
 final class SystemStateObserver {
     private(set) var reasons = PauseReasons()
     private(set) var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private(set) var reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
     var onPauseReasonsChange: (@MainActor (PauseReasons) -> Void)?
     var onLowPowerChange: (@MainActor (Bool) -> Void)?
+    var onReduceMotionChange: (@MainActor (Bool) -> Void)?
 
     private var tokens: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
@@ -21,6 +23,13 @@ final class SystemStateObserver {
         let distributed = DistributedNotificationCenter.default()
         observe(distributed, Notification.Name("com.apple.screenIsLocked"), .screenLocked, active: true)
         observe(distributed, Notification.Name("com.apple.screenIsUnlocked"), .screenLocked, active: false)
+
+        let motion = workspace.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshReduceMotion() }
+        }
+        tokens.append((workspace, motion))
 
         let token = NotificationCenter.default.addObserver(
             forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main
@@ -45,6 +54,13 @@ final class SystemStateObserver {
             }
         }
         tokens.append((center, token))
+    }
+
+    private func refreshReduceMotion() {
+        let enabled = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        guard enabled != reducesMotion else { return }
+        reducesMotion = enabled
+        onReduceMotionChange?(enabled)
     }
 
     private func refreshLowPower() {

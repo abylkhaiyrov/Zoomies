@@ -1,4 +1,5 @@
 import AppKit
+import ZoomiesCore
 
 @MainActor
 final class StatusContentView: NSView {

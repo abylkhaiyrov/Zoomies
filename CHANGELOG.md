@@ -6,6 +6,9 @@ All notable changes to Zoomies are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The Processor section shows the three processes using the most processor time, as a share of the whole Mac. They are
+  read only while the panel is open; processes of other users are not visible and are left out.
+- With **Reduce motion** turned on in macOS the runner rests, the percentage keeps updating, and no restart is needed.
 - The first time you turn on Codex or Claude limits, Zoomies shows the program it found, the exact command, how often it
   runs and who it contacts, and stays off unless you agree. Settings show the program in use.
 - Release zips carry a build provenance attestation that `gh attestation verify` checks.

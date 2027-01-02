@@ -43,7 +43,8 @@ final class PanelSectionView: NSView {
         configureButton()
         updateColors()
         updateAccessibility()
-        let rowsHeight = inlineSpacing == nil ? rows.reduce(0) { $0 + $1.rowHeight } : PanelRowView.height
+        let stacked = rows.dropFirst(inlineCount).reduce(0) { $0 + $1.rowHeight }
+        let rowsHeight = stacked + (inlineSpacing == nil ? 0 : PanelRowView.height)
         var height = Self.padding * 2 + header.height + rowsHeight
         if actionButton != nil { height += Self.buttonHeight + 4 }
         if frame.height != height {
@@ -52,11 +53,15 @@ final class PanelSectionView: NSView {
         needsLayout = true
     }
 
+    private var allRows: [PanelRow] { content.rows + content.details }
+
+    private var inlineCount: Int { inlineSpacing == nil ? 0 : content.rows.count }
+
     private func configureRows() {
-        while rows.count > content.rows.count {
+        while rows.count > allRows.count {
             rows.removeLast().removeFromSuperview()
         }
-        for (index, row) in content.rows.enumerated() {
+        for (index, row) in allRows.enumerated() {
             if index < rows.count {
                 rows[index].update(row)
             } else {
@@ -66,9 +71,10 @@ final class PanelSectionView: NSView {
             }
         }
         inlineSpacing = nil
-        if case .processor = content.graph, rows.count > 1 {
-            let occupied = rows.reduce(0) { $0 + $1.fittingWidth }
-            let spacing = (bodyWidth - occupied) / CGFloat(rows.count - 1)
+        let summary = rows.prefix(content.rows.count)
+        if case .processor = content.graph, summary.count > 1 {
+            let occupied = summary.reduce(0) { $0 + $1.fittingWidth }
+            let spacing = (bodyWidth - occupied) / CGFloat(summary.count - 1)
             if spacing >= 8 { inlineSpacing = spacing }
         }
     }
@@ -91,7 +97,7 @@ final class PanelSectionView: NSView {
     }
 
     private func updateAccessibility() {
-        let details = content.rows.map { row in
+        let details = (content.rows + content.details.filter { !$0.value.isEmpty }).map { row in
             row.value.isEmpty ? row.label : String(localized: "\(row.label): \(row.value)")
         }.joined(separator: ", ")
         var summary = content.title
@@ -137,16 +143,15 @@ final class PanelSectionView: NSView {
         var y = header.frame.maxY
         if let inlineSpacing {
             var x = Self.inset
-            for row in rows {
+            for row in rows.prefix(inlineCount) {
                 row.frame = NSRect(x: x.rounded(), y: y, width: row.fittingWidth, height: PanelRowView.height)
                 x += row.fittingWidth + inlineSpacing
             }
             y += PanelRowView.height
-        } else {
-            for row in rows {
-                row.frame = NSRect(x: start, y: y, width: bounds.width - start - Self.inset, height: row.rowHeight)
-                y += row.rowHeight
-            }
+        }
+        for row in rows.dropFirst(inlineCount) {
+            row.frame = NSRect(x: start, y: y, width: bounds.width - start - Self.inset, height: row.rowHeight)
+            y += row.rowHeight
         }
         if let actionButton {
             actionButton.frame = NSRect(

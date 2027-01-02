@@ -22,13 +22,14 @@ A tour of the [project page](website/index.html), which has a load slider and a 
 
 - **Three runners** (cat, dog, horse), drawn on a pixel grid after Muybridge's photographs. Each has its own tempo.
 - **Honest speed.** The tempo follows the load on a perception curve and eases in and out; below 2 % the runner sits.
-- **A panel** with Processor (and a 60-second graph), Memory, Storage, Battery and Network, refreshed once a second only
-  while it is open.
+- **A panel** with Processor (a 60-second graph and the three busiest processes of your account), Memory, Storage,
+  Battery and Network, refreshed once a second only while it is open.
 - **AI limits** for Codex and Claude Code, several accounts side by side, with reset times. A limit can also drive the
   runner's speed. See [AI limits](docs/ai-limits.md).
 - **Your own metrics** from small JSON files, and your own runners from folders of PNG frames, picked up without a restart.
 - **Four languages:** English, Russian, Spanish, Simplified Chinese.
 - **Auto-pause** during sleep and while the screen is locked.
+- **Reduce motion** of macOS is respected: the runner rests and the percentage keeps updating.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-en-dark.png">
@@ -77,8 +78,8 @@ mv "$tmp" "$DIR/disk.json"
 
 ## Privacy
 
-Zoomies reads system counters (CPU, memory, disk, battery, network byte counters) and the files in its own folder. It
-has no telemetry. Network access comes only from three optional settings, all off by default.
+Zoomies reads system counters (CPU, memory, disk, battery, network byte counters), the names and processor time of your
+processes while the panel is open, and the files in its own folder. It has no telemetry. Network access comes only from three optional settings, all off by default.
 
 **Show Codex Limits** and **Show Claude Limits** run the `codex` and `claude` programs on your Mac, which ask OpenAI and
 Anthropic for your limits with the sign-in they already have. Zoomies never sees the tokens.
@@ -108,6 +109,9 @@ Release build on an Apple M2 Pro, macOS 26, measured with `proc_pid_rusage`:
   system reports for it, so contrast on the other display may be lower.
 - `leaks` lists about 290 small leaks (14 KB, constant) in the system's own `com.apple.linkd.autoShortcut` XPC
   connections that AppKit creates; none come from Zoomies code.
+- The busiest processes in the panel are only your own. An app without administrator rights cannot read the processor
+  time of other users' processes, so system services such as `WindowServer` are not listed. The shares are of the whole
+  Mac; Activity Monitor counts one core as 100 %.
 
 ## Build from source
 
