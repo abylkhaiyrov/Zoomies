@@ -5,6 +5,8 @@ All notable changes to Zoomies are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-02
+
 ### Added
 - The Processor section shows the three processes using the most processor time, as a share of the whole Mac. They are
   read only while the panel is open; processes of other users are not visible and are left out.
@@ -104,7 +106,8 @@ All notable changes to Zoomies are documented here. The format follows
 - No network access and no telemetry: everything is read from the system and from your own files, and stays on the Mac.
 - Built-in runners redrawn as original 10-frame gallop cycles.
 
-[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/abylkhaiyrov/Zoomies/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.4.0
 [1.3.1]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.3.1
 [1.3.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.3.0
 [1.2.0]: https://github.com/abylkhaiyrov/Zoomies/releases/tag/v1.2.0
